@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:ProvenanceRecord",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "GroundCondition": {
+      "description": "Ground simulation behind a value derived from CFD, wind-tunnel or literature aero evidence.\n\nStationary-ground tests can shift or reverse attitude sensitivities (KB ``aero-13``, unverifiable; ``src-aero-18``,\nunchecked). Every parameter states it, so CFD- or wind-tunnel-derived literature values whose ground simulation is\nnot reported are classified ``unknown`` instead of silently unclassified (G1, ``docs/validation_gates.md``).\n\n- ``moving``: moving ground (or a real road); ``fixed``: stationary ground;\n- ``unknown``: aero evidence whose ground simulation is not reported;\n- ``not_applicable``: the value is not aero evidence (regulation dimensions, masses, placeholders without data).",
+      "enum": [
+        "moving",
+        "fixed",
+        "unknown",
+        "not_applicable"
+      ],
+      "title": "GroundCondition",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Origin and integrity metadata of one data file.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "file_name": {
+      "description": "Name of the data file the sidecar describes (no directory).",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "File Name",
+      "type": "string"
+    },
+    "source_url": {
+      "description": "URL the file was retrieved from, or the generator reference for self-generated files.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Source Url",
+      "type": "string"
+    },
+    "licence": {
+      "description": "Licence expression (SPDX id or ``LicenseRef-...`` with the owner's terms, see ``docs/license_register.md``).",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Licence",
+      "type": "string"
+    },
+    "retrieved_utc": {
+      "description": "Retrieval (or generation) time, UTC.",
+      "format": "date-time",
+      "title": "Retrieved Utc",
+      "type": "string"
+    },
+    "sha256": {
+      "description": "SHA-256 of the file bytes.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "size_bytes": {
+      "description": "File size [bytes].",
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    },
+    "research_only": {
+      "default": false,
+      "description": "True when the licence restricts the data to research use.",
+      "title": "Research Only",
+      "type": "boolean"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes (for example the redirect host chain of a download).",
+      "title": "Notes",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Informational label of the data source written by tool environments (e.g. the FastF1 live-timing feed).",
+      "title": "Source"
+    },
+    "generated_utc": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Time the derived file was generated, UTC, when it differs from the retrieval time.",
+      "title": "Generated Utc"
+    },
+    "tool": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Tool name and version that wrote the file.",
+      "title": "Tool"
+    },
+    "final_host": {
+      "anyOf": [
+        {
+          "maxLength": 253,
+          "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Host that finally served the bytes after HTTP redirects (e.g. the Hugging Face LFS CDN ``us.aws.cdn.hf.co``);\n``None`` when no redirect was followed.",
+      "title": "Final Host"
+    },
+    "ground_condition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GroundCondition"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Ground simulation of CFD or wind-tunnel data files; ``None`` for data that is not aero evidence."
+    }
+  },
+  "required": [
+    "file_name",
+    "source_url",
+    "licence",
+    "retrieved_utc",
+    "sha256",
+    "size_bytes"
+  ],
+  "title": "ProvenanceRecord",
+  "type": "object"
+}

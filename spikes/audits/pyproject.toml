@@ -1,0 +1,38 @@
+[project]
+name = "adtfs-audits"
+version = "0.1.0"
+description = "M1 lane regs audits (FIA F2/F3 regulations, F2/F3 results sources, Copernicus DEM tiles). Spike scripts, never imported by adtfs."
+requires-python = ">=3.13,<3.14"
+# Exact pins (licence register Q23, orchestrator decision D5): every package imported by a gate-counted audit script is
+# locked in uv.lock. pydantic and pydantic-settings match the main lock, because the scripts reuse
+# adtfs.core.config and adtfs.core.provenance from ../../src (added to sys.path by audit_common.py when adtfs is not
+# installed), which need nothing else.
+dependencies = [
+    "httpx==0.28.1",
+    "pdfplumber==0.11.10",
+    "pdfminer.six==20260107",
+    "pydantic==2.13.5",
+    "pydantic-settings==2.15.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.1.1"]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+# Lint with the repository rules (line length 120).
+[tool.ruff]
+extend = "../../pyproject.toml"
+src = [".", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "gpu: requires a CUDA GPU (unused here)",
+    "slow: long-running test",
+    "data: requires downloaded datasets under ADTFS_DATA_ROOT",
+    "cfd: CFD campaign test (unused here)",
+]

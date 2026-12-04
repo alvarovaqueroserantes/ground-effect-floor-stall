@@ -1,0 +1,119 @@
+# FastF1 native streams (F1 live timing through FastF1 3.8.3), as exported by tools/ingest_fastf1 into
+# ADTFS_DATA_ROOT/raw/fastf1 and loaded as contract stream frames by adtfs.data.stream_frames.
+# Schema: adtfs.contracts.ChannelMap (contracts 1.1.0); checks: uv run pytest tests/unit/data/test_fastf1_stream_frames.py
+# Conversion convention: si = sign * (scale * raw + offset). The ingest tool already applies the speed and position scales
+# when it writes speed_mps and x_m/y_m/z_m; the loader applies the remaining scales (tests pin both against this map).
+# Nominal rates are documentation values only (KB telemetry-04). The measured cadence is recorded per frame in
+# StreamFrameSpec.source_cadence and is the only basis for the model-generated boundary (ADR-0012).
+contract_version: "1.1.0"
+map_id: fastf1_native
+profile: fastf1_native
+time:
+  source_name: Date
+  unit: ns
+  reference: utc_epoch
+channels:
+  - canonical_name: speed
+    source_name: Speed
+    source_label: car
+    unit: m/s
+    source_unit: km/h
+    scale: 0.2777777777777778
+    nominal_rate_hz: 4.166666666666667
+    notes: >-
+      Session.car_data Speed in 1 km/h steps (KB telemetry-03); stored as speed_mps. Masked when not finite or negative.
+  - canonical_name: engine_speed
+    source_name: RPM
+    source_label: car
+    unit: rad/s
+    source_unit: rpm
+    scale: 0.10471975511965977
+    nominal_rate_hz: 4.166666666666667
+    notes: >-
+      Session.car_data RPM (KB telemetry-03); stored as rpm in source units and converted by the loader (2 pi / 60).
+      Masked when not finite or negative.
+  - canonical_name: gear
+    source_name: nGear
+    source_label: car
+    unit: "1"
+    discrete: true
+    nominal_rate_hz: 4.166666666666667
+    notes: >-
+      Session.car_data nGear, 0-8 (KB telemetry-06); stored as n_gear (int16, null when out of range) and loaded as a
+      float64 code.
+  - canonical_name: throttle
+    source_name: Throttle
+    source_label: car
+    unit: "1"
+    source_unit: "%"
+    scale: 0.01
+    nominal_rate_hz: 4.166666666666667
+    notes: >-
+      Session.car_data Throttle 0-100 %; 104 means error or unavailable (KB telemetry-03). Values outside 0-100 are
+      masked. Stored as throttle_pct and converted to a fraction by the loader.
+  - canonical_name: brake_on
+    source_name: CarData.z channel 5 (raw brake code)
+    source_label: car
+    unit: "1"
+    scale: 0.01
+    discrete: true
+    nominal_rate_hz: 4.166666666666667
+    notes: >-
+      Raw brake code from the cached CarData.z page: 0 is off and 100 is on (KB telemetry-06). Code 104 and any other code
+      are masked. FastF1's bool Brake column is not used because it turns 104 into True. Stored as brake (0.0 or 1.0).
+      Brake carries no pressure or deceleration information (KB telemetry-03).
+  - canonical_name: drs
+    source_name: DRS
+    source_label: car
+    unit: "1"
+    discrete: true
+    nominal_rate_hz: 4.166666666666667
+    notes: >-
+      Session.car_data DRS raw code: 0-1 off, 8 eligible, 10/12/14 on (KB telemetry-06). Negative codes are masked.
+      Stored as drs (int16) and loaded as a float64 code.
+  - canonical_name: x
+    source_name: X
+    source_label: pos
+    unit: m
+    source_unit: 1/10 m
+    scale: 0.1
+    nominal_rate_hz: 4.545454545454546
+    notes: >-
+      Session.pos_data X in 1/10 m from 2020 (KB telemetry-03, telemetry-04). Live-timing track frame with an arbitrary
+      origin (KB telemetry-06), not the ISO 8855 vehicle frame. Rows with X = Y = Z = 0 are masked.
+  - canonical_name: y
+    source_name: Y
+    source_label: pos
+    unit: m
+    source_unit: 1/10 m
+    scale: 0.1
+    nominal_rate_hz: 4.545454545454546
+    notes: Session.pos_data Y; same frame, resolution and masking as x.
+  - canonical_name: z
+    source_name: Z
+    source_label: pos
+    unit: m
+    source_unit: 1/10 m
+    scale: 0.1
+    nominal_rate_hz: 4.545454545454546
+    notes: >-
+      Session.pos_data Z; same frame, resolution and masking as x. The 0.1 m steps cannot resolve ride-height-scale motion
+      (KB telemetry-08).
+localization_sources:
+  - source: gps
+    channels: [x, y, z]
+    notes: >-
+      Absolute car positions from the F1 live-timing position feed, not a team GPS. The T0 localization projects them
+      onto the track twin (docs/architecture.md, L1b).
+research_only: true
+verified_against_sample: true
+sample_ref: >-
+  ADTFS_DATA_ROOT/raw/fastf1/2024: 8 sessions (Qualifying and Race at Catalunya, Spielberg, Spa-Francorchamps and Monza),
+  every driver loaded and checked by tests/unit/data/test_fastf1_stream_frames.py::test_real_store_frames_conform
+  (pytest marker data)
+notes: >-
+  Research-only data (KB telemetry-17; docs/license_register.md, LicenseRef-F1-timing-data-rights-unclear). Not exported
+  as channels: session_time_ns (FastF1 SessionTime; Date is the only reliable axis, KB telemetry-04), brake_raw (the raw
+  code behind brake_on) and the position status (every sample of the 2024 sessions reports OnTrack). FastF1 rounds Date
+  to milliseconds, so t_ns has millisecond resolution. Merged or interpolated FastF1 samples are never used (KB
+  telemetry-05, telemetry-11).

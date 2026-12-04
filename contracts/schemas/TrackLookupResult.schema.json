@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:TrackLookupResult",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "BumpFeature": {
+      "additionalProperties": false,
+      "description": "A located raised-cosine bump b(s) = (A/2)(1 - cos(2 pi (s - s_k)/L_k)) for s_k <= s <= s_k + L_k.",
+      "properties": {
+        "bump_id": {
+          "description": "Bump id, unique within the circuit epoch.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Bump Id",
+          "type": "string"
+        },
+        "s_start_m": {
+          "description": "Arc length s_k where the bump starts [m].",
+          "minimum": 0,
+          "title": "S Start M",
+          "type": "number"
+        },
+        "s_start_sigma_m": {
+          "default": 0.0,
+          "description": "Standard deviation of s_k [m].",
+          "minimum": 0,
+          "title": "S Start Sigma M",
+          "type": "number"
+        },
+        "length_m": {
+          "$ref": "#/$defs/GaussianSummary",
+          "description": "Bump length L_k [m]."
+        },
+        "amplitude_m": {
+          "$ref": "#/$defs/GaussianSummary",
+          "description": "Peak amplitude A [m]; negative for a dip."
+        }
+      },
+      "required": [
+        "bump_id",
+        "s_start_m",
+        "length_m",
+        "amplitude_m"
+      ],
+      "title": "BumpFeature",
+      "type": "object"
+    },
+    "GaussianSummary": {
+      "additionalProperties": false,
+      "description": "Mean and standard deviation of a scalar posterior or prior, both in the quantity's SI unit.",
+      "properties": {
+        "mean": {
+          "description": "Mean, in the unit of the quantity.",
+          "title": "Mean",
+          "type": "number"
+        },
+        "sigma": {
+          "description": "Standard deviation (>= 0), in the unit of the quantity.",
+          "minimum": 0,
+          "title": "Sigma",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mean",
+        "sigma"
+      ],
+      "title": "GaussianSummary",
+      "type": "object"
+    },
+    "KerbProfile": {
+      "description": "Kerb profile family (``docs/equations.md`` §2).\n\nFIM baselines: positive kerb 0 to +25 mm sawtooth on 0.8 m blocks, negative kerb 0/-25 mm blocks, 1 m wide with\n12 m ramps (KB ``track-15``). FIA car-kerb bevel/ripple figures and sausage kerbs are unverified priors\n(KB ``track-16``).",
+      "enum": [
+        "positive_sawtooth",
+        "negative_blocks",
+        "bevel",
+        "sausage",
+        "other"
+      ],
+      "title": "KerbProfile",
+      "type": "string"
+    },
+    "KerbSegment": {
+      "additionalProperties": false,
+      "description": "A kerb on one side of the track over an arc-length interval; ``s_start_m > s_end_m`` wraps across the line.",
+      "properties": {
+        "segment_id": {
+          "description": "Kerb segment id, unique within the circuit epoch.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Segment Id",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/TrackSide",
+          "description": "Track side of the kerb."
+        },
+        "s_start_m": {
+          "description": "Arc length where the kerb starts [m].",
+          "minimum": 0,
+          "title": "S Start M",
+          "type": "number"
+        },
+        "s_end_m": {
+          "description": "Arc length where the kerb ends [m].",
+          "minimum": 0,
+          "title": "S End M",
+          "type": "number"
+        },
+        "s_sigma_m": {
+          "default": 0.0,
+          "description": "Standard deviation of the kerb location along s [m].",
+          "minimum": 0,
+          "title": "S Sigma M",
+          "type": "number"
+        },
+        "profile": {
+          "$ref": "#/$defs/KerbProfile",
+          "description": "Kerb profile family."
+        },
+        "height_m": {
+          "$ref": "#/$defs/GaussianSummary",
+          "description": "Kerb height amplitude [m], positive magnitude (negative kerbs drop by this amount)."
+        },
+        "block_pitch_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Block length of ripple kerbs [m] (0.8 m for FIM baselines).",
+          "title": "Block Pitch M"
+        },
+        "width_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Kerb width [m] (1 m for FIM baselines).",
+          "title": "Width M"
+        },
+        "ramp_length_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End-ramp length [m] (12 m for FIM baselines).",
+          "title": "Ramp Length M"
+        },
+        "use_probability": {
+          "description": "Probability pi_k(s) that a car uses the kerb on a lap (u_k ~ Bernoulli(pi_k)).",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Use Probability",
+          "type": "number"
+        },
+        "lap_length_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lap length [m], required for kerbs that wrap across the start line.",
+          "title": "Lap Length M"
+        }
+      },
+      "required": [
+        "segment_id",
+        "side",
+        "s_start_m",
+        "s_end_m",
+        "profile",
+        "height_m",
+        "use_probability"
+      ],
+      "title": "KerbSegment",
+      "type": "object"
+    },
+    "RoughnessParameters": {
+      "additionalProperties": false,
+      "description": "ISO 8608 displacement PSD parameters of the residual stationary roughness.\n\nThe reference spatial frequency is fixed at n0 = :data:`ISO8608_REFERENCE_SPATIAL_FREQUENCY_PER_M` = 0.1 cycles/m.",
+      "properties": {
+        "gd_n0_m3": {
+          "$ref": "#/$defs/GaussianSummary",
+          "description": "Displacement PSD level G_d(n0) [m^3]; mean must be positive."
+        },
+        "waviness": {
+          "$ref": "#/$defs/GaussianSummary",
+          "description": "Waviness exponent w (dimensionless); mean must be positive."
+        }
+      },
+      "required": [
+        "gd_n0_m3",
+        "waviness"
+      ],
+      "title": "RoughnessParameters",
+      "type": "object"
+    },
+    "TrackSide": {
+      "description": "Side of the track relative to the direction of travel.",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "title": "TrackSide",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Track-twin lookup at arc length ``s_m`` for one circuit surface epoch; every estimate carries its sigma.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "circuit_id": {
+      "description": "Circuit identifier.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Circuit Id",
+      "type": "string"
+    },
+    "surface_epoch": {
+      "description": "Surface epoch (e.g. resurfacing year) the excitation layers belong to.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Surface Epoch",
+      "type": "string"
+    },
+    "lap_length_m": {
+      "description": "Reference-line lap length [m].",
+      "exclusiveMinimum": 0,
+      "title": "Lap Length M",
+      "type": "number"
+    },
+    "s_m": {
+      "description": "Queried arc length along the reference line [m], in [0, lap_length_m).",
+      "minimum": 0,
+      "title": "S M",
+      "type": "number"
+    },
+    "x_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Reference-line x coordinate in the circuit frame [m]."
+    },
+    "y_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Reference-line y coordinate in the circuit frame [m]."
+    },
+    "z_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Elevation, positive up [m]."
+    },
+    "kappa_h_per_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Horizontal curvature, positive for left turns [1/m]."
+    },
+    "kappa_v_per_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Vertical curvature, positive in sags (compression) [1/m]."
+    },
+    "grade_rad": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Road grade angle, positive uphill [rad]."
+    },
+    "width_left_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Distance from the reference line to the left track edge [m]."
+    },
+    "width_right_m": {
+      "$ref": "#/$defs/GaussianSummary",
+      "description": "Distance from the reference line to the right track edge [m]."
+    },
+    "kerbs": {
+      "default": [],
+      "description": "Kerb segments covering ``s_m`` (or inside the lookup window).",
+      "items": {
+        "$ref": "#/$defs/KerbSegment"
+      },
+      "title": "Kerbs",
+      "type": "array"
+    },
+    "bumps": {
+      "default": [],
+      "description": "Located bumps covering ``s_m`` (or inside the lookup window).",
+      "items": {
+        "$ref": "#/$defs/BumpFeature"
+      },
+      "title": "Bumps",
+      "type": "array"
+    },
+    "roughness": {
+      "$ref": "#/$defs/RoughnessParameters",
+      "description": "Residual stationary roughness parameters at ``s_m``."
+    }
+  },
+  "required": [
+    "circuit_id",
+    "surface_epoch",
+    "lap_length_m",
+    "s_m",
+    "x_m",
+    "y_m",
+    "z_m",
+    "kappa_h_per_m",
+    "kappa_v_per_m",
+    "grade_rad",
+    "width_left_m",
+    "width_right_m",
+    "roughness"
+  ],
+  "title": "TrackLookupResult",
+  "type": "object"
+}

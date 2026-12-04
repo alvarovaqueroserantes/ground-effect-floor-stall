@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:CircularityRegistry",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "description": "One evidence subset with exactly one role, its KB facts, ground condition, dimensionality and consumers.",
+      "properties": {
+        "item_id": {
+          "description": "Unique item id.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/EvidenceRole",
+          "description": "Single role of the item."
+        },
+        "dataset_key": {
+          "description": "Underlying dataset or publication (items sharing it must not mix prior and evaluation roles per subset).",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Dataset Key",
+          "type": "string"
+        },
+        "subset_key": {
+          "description": "Subset of the dataset carried by this item.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Subset Key",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the evidence is.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "source": {
+          "description": "Bibliographic or data source.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Source",
+          "type": "string"
+        },
+        "kb_fact_ids": {
+          "default": [],
+          "description": "KB facts carrying the evidence.",
+          "items": {
+            "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+            "type": "string"
+          },
+          "title": "Kb Fact Ids",
+          "type": "array"
+        },
+        "ground_condition": {
+          "$ref": "#/$defs/GroundCondition",
+          "description": "Ground simulation of aero evidence (moving vs fixed ground, unknown when not reported)."
+        },
+        "dimension": {
+          "description": "Dimensionality tag (ADR-0007).",
+          "enum": [
+            "2D",
+            "3D",
+            "full_scale",
+            "not_applicable"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "consumers": {
+          "description": "``pack:<pack_id>.<name>`` (``*`` wildcards), ``gate:G<n> ...``, ``doc:...`` or ``scenario:<id>``.",
+          "items": {
+            "maxLength": 4096,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Consumers",
+          "type": "array"
+        },
+        "applies_to_packs": {
+          "default": [],
+          "description": "Packs the item is restricted to; empty means all packs.",
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "title": "Applies To Packs",
+          "type": "array"
+        },
+        "circular_with": {
+          "default": [],
+          "description": "Prior items that make a labelled-circular check circular.",
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "title": "Circular With",
+          "type": "array"
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text notes.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "role",
+        "dataset_key",
+        "subset_key",
+        "description",
+        "source",
+        "ground_condition",
+        "dimension",
+        "consumers"
+      ],
+      "title": "EvidenceItem",
+      "type": "object"
+    },
+    "EvidenceRole": {
+      "description": "Role of an evidence item. Evidence shaping priors can never count as validation or plausibility evidence\n(ADR-0008).",
+      "enum": [
+        "prior",
+        "validation",
+        "plausibility",
+        "labelled_circular",
+        "scenario_only"
+      ],
+      "title": "EvidenceRole",
+      "type": "string"
+    },
+    "GroundCondition": {
+      "description": "Ground simulation behind a value derived from CFD, wind-tunnel or literature aero evidence.\n\nStationary-ground tests can shift or reverse attitude sensitivities (KB ``aero-13``, unverifiable; ``src-aero-18``,\nunchecked). Every parameter states it, so CFD- or wind-tunnel-derived literature values whose ground simulation is\nnot reported are classified ``unknown`` instead of silently unclassified (G1, ``docs/validation_gates.md``).\n\n- ``moving``: moving ground (or a real road); ``fixed``: stationary ground;\n- ``unknown``: aero evidence whose ground simulation is not reported;\n- ``not_applicable``: the value is not aero evidence (regulation dimensions, masses, placeholders without data).",
+      "enum": [
+        "moving",
+        "fixed",
+        "unknown",
+        "not_applicable"
+      ],
+      "title": "GroundCondition",
+      "type": "string"
+    },
+    "ScopeRestriction": {
+      "additionalProperties": false,
+      "description": "KB facts that only some packs may cite (optionally only on parameters whose names contain a marker).",
+      "properties": {
+        "restriction_id": {
+          "description": "Unique restriction id.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Restriction Id",
+          "type": "string"
+        },
+        "kb_fact_ids": {
+          "description": "Restricted facts.",
+          "items": {
+            "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Kb Fact Ids",
+          "type": "array"
+        },
+        "allowed_packs": {
+          "default": [],
+          "description": "Packs allowed to cite the facts; empty means none.",
+          "items": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "title": "Allowed Packs",
+          "type": "array"
+        },
+        "parameter_name_markers": {
+          "default": [],
+          "description": "If given, the restriction applies only to elements whose names contain one of the markers.",
+          "items": {
+            "maxLength": 4096,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Parameter Name Markers",
+          "type": "array"
+        },
+        "reason": {
+          "description": "Why (ADR or gate reference).",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "restriction_id",
+        "kb_fact_ids",
+        "reason"
+      ],
+      "title": "ScopeRestriction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Evidence registry separating evidence used for priors from evidence used for validation (ADR-0008).",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "registry_id": {
+      "const": "circularity",
+      "default": "circularity",
+      "description": "Registry discriminator.",
+      "title": "Registry Id",
+      "type": "string"
+    },
+    "version": {
+      "description": "Registry content version.",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Version",
+      "type": "string"
+    },
+    "description": {
+      "description": "Purpose and rules.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Description",
+      "type": "string"
+    },
+    "items": {
+      "description": "Evidence items.",
+      "items": {
+        "$ref": "#/$defs/EvidenceItem"
+      },
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    },
+    "scope_restrictions": {
+      "default": [],
+      "description": "Pack scope restrictions on KB facts.",
+      "items": {
+        "$ref": "#/$defs/ScopeRestriction"
+      },
+      "title": "Scope Restrictions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "description",
+    "items"
+  ],
+  "title": "CircularityRegistry",
+  "type": "object"
+}

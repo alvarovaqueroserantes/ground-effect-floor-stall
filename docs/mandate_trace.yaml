@@ -1,0 +1,1227 @@
+# AD-TFS PRISM-ROM mandate trace (schema_version 1)
+#
+# Machine-readable trace from every requirement to its implementation evidence.
+# Requirement sources: instructions.md (user input, unchanged), the user decisions of 2026-09-13, the approved plan
+# (kept outside the repository; its decisions are reproduced in the lead-engineer overrides at the top of
+# docs/architecture.md and docs/roadmap.md, and its optional user inputs in the docs/architecture.md open decisions)
+# and gaps in the curated sources.md (user input, unchanged).
+#
+# Fields per requirement:
+#   id          INS-* = instructions.md; USR-* = user decision; DEL-* = deliverable; PLAN-DEF-* = approved plan default;
+#               PLAN-ORCH-* = approved orchestration rule; PLAN-M0-* = approved M0 bootstrap scope;
+#               MISS-* = missing input.
+#   source      section of instructions.md, user decision or approved plan section.
+#   status      planned     = no implementation artifact yet (design references are cited in notes)
+#               in_progress = implementation artifacts exist but the owning gate is not closed
+#               done        = owning gate closed and evidence recorded
+#               waived      = dropped by a user decision or a waiver ADR
+#               deviation   = requirement or premise not followed as stated; the alternative is documented and approved
+#   milestones  M0-M12 per docs/roadmap.md.  gates: G0-G12 and G-inv per docs/validation_gates.md.
+#   evidence    repository-relative paths (or ADR ids once written) that implement, enforce or document compliance.
+#               Only validation/reports/*.json and knowledge-base fact ids are quotable sources of numbers.
+#   notes       deviations and honest caveats. "KB <id>" cites docs/knowledge_base.md (second verification pass);
+#               "pass-1" marks docs/planning/knowledge_base_pass1.md.
+#
+# G0 was closed with the M0 commit 6c7ad05 on 2026-09-14 (validation/reports/g0_env.json: 18 of 18 checks passed), so
+# items owned only by M0 and G0 are done. M1 items stay in_progress until G1 is closed with the M1 commit, even when M1
+# reports already exist; M1 evidence below cites validation/reports/*.json as regenerated on 2026-09-16.
+# The completeness critic maintains this file at M1, M4, M7, M9, M11 and M12; G12 requires the trace green or visible
+# ADR waivers.
+
+meta:
+  project: "AD-TFS PRISM-ROM"
+  created: "2026-09-14"
+  updated: "2026-09-16"
+  schema_version: 1
+
+requirements:
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # instructions.md: Role & Operational Protocol and Environmental Capabilities & Constraints
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "INS-ROLE-01"
+    source: "instructions.md > Role & Operational Protocol (preamble)"
+    text: "Act as an autonomous SciML, CFD and vehicle-dynamics core engineer with execution and file-system autonomy in the local workspace, architecting the solution from first principles."
+    status: in_progress
+    milestones: [M0, M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12]
+    gates: [G0, G12]
+    evidence: ["docs/architecture.md", "docs/equations.md", "docs/roadmap.md", "docs/validation_gates.md", "docs/adr/README.md"]
+    notes: >-
+      The design (PRISM-ROM revision 2 plus lead-engineer overrides applied at plan approval on 2026-09-14) is complete
+      at M0; implementation follows M1-M12. "Breakthrough" is not asserted as fact: each novelty claim means "not found
+      in the prior-art scan" and acknowledged prior art is listed (docs/architecture.md Novelty; KB hysteresis-23,
+      hysteresis-24, hysteresis-25). Autonomy limits are traced under INS-ENV-04.
+
+  - id: "INS-ENV-01a"
+    source: "instructions.md > Environmental Capabilities & Constraints > 1. Local Hardware Access"
+    text: "Write model training loops and tensor layers to use local CUDA acceleration on the RTX 5070 with mixed precision (torch.cuda.amp) and VRAM-aware memory practices."
+    status: in_progress
+    milestones: [M0, M4, M9, M10]
+    gates: [G0, G4, G9, G10]
+    evidence: ["ADR-0010", "pyproject.toml", "uv.lock", "CLAUDE.md", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      Learned components (GRU/TCN baselines, physics guards, learned residuals) train and batch-infer on CUDA with
+      torch.amp.autocast('cuda', dtype=torch.bfloat16), the API through which the torch.cuda.amp requirement is honoured
+      (ADR-0010 decision 1; docs/architecture.md executive summary; lead-engineer override 6). torch 2.8.0 comes from
+      the cu129 index (pyproject.toml); the G0 gate checks CUDA on sm_120 and a bf16 autocast smoke test (checks
+      torch_cuda_sm120 and amp_bf16_autocast). GPU batch workloads (ensembles, RBPF, DE-MCz/SBC likelihood batches, attribution
+      coalitions, Pareto Monte Carlo) are designed in docs/architecture.md (GPU paths). Planned VRAM practices:
+      set_per_process_memory_fraction(0.8), chunked launches, 3D CFD capped at 30M cells on the 8 GB GPU
+      (docs/architecture.md GPU paths and Risks). Caveats: physics dynamics stay float32/float64 outside autocast (KB
+      realtime-21); the GRU/TCN bf16 models are baselines and ablations, not the estimator (docs/validation_gates.md
+      Ablations). The learned-component work itself is planned for M4 and M9.
+
+  - id: "INS-ENV-01b"
+    source: "instructions.md > Environmental Capabilities & Constraints > 1. Local Hardware Access"
+    text: "Write inference scripts to run on local CUDA with mixed precision."
+    status: deviation
+    milestones: [M1, M10]
+    gates: [G1, G10]
+    evidence: ["ADR-0010", "ADR-0001", "CLAUDE.md", "docs/architecture.md", "validation/reports/spike_imm_latency.json"]
+    notes: >-
+      Deviation limited to the per-tick streaming kernel: its device (numba CPU float64 versus CUDA graphs via
+      torch.compile reduce-overhead or ORT CUDA EP with IOBinding) is decided by measurement (lead-engineer override 6;
+      ADR-0010). The approved plan adopts the variant that meets the gate and requires an ADR with numbers (approved plan
+      section 3, CUDA/AMP default); if a CUDA variant is adopted this item is re-evaluated. ADR-0010 is accepted with the
+      device choice pending the M10 measurement: numba CPU is the development default until then, the amendment must
+      quote numbers from validation/reports/*.json (G10, informed by the M1 IMM latency spike, G1), and the tie-break when
+      several candidates pass or the fallback when none does is deferred to that amendment. Motivation, not evidence: KB
+      realtime-05 (eager PyTorch dispatch cost), realtime-06 (kernel launch latency on a non-idle GPU), realtime-29
+      (unmeasured latency estimates) and the planning-phase dense IMM measurement cited in docs/architecture.md ADR 1.
+      Physics kernels run in float64 by design (CLAUDE.md Physics and modelling conventions), a justified exception to
+      mixed precision. Offline and batch inference may use the GPU (INS-ENV-01a). M1 input (ADR-0010 Amendment 1,
+      2026-09-16): no accepted GPU streaming measurement exists yet. The G1 spike report of 2026-09-14 has status
+      complete_contaminated with evidence_clean false; its only GPU run replayed a hand-captured CUDA graph of eager ops,
+      which is not a G10 comparator, and both GPU runs were rejected (assessment.accepted false). The spike is re-run in
+      an exclusive window after the other M1 lanes (orchestrator decision D12), and the deviation still rests on the
+      pending M10 measurement.
+
+  - id: "INS-ENV-02a"
+    source: "instructions.md > Environmental Capabilities & Constraints > 2. Web & Knowledge Access"
+    text: "Use internet access to pull official libraries, documentation and external datasets."
+    status: in_progress
+    milestones: [M0, M1, M2, M5]
+    gates: [G0, G1]
+    evidence: ["uv.lock", "tools/ingest_fastf1/uv.lock", "docs/data_sources.md", "src/adtfs/core/provenance.py", "src/adtfs/contracts/provenance.py", "ADR-0016", "validation/reports/audit_acgym.json", "validation/reports/audit_licences.json"]
+    notes: >-
+      Access is deliberately narrowed to the download allowlist in docs/data_sources.md (packages, F1 data back-ends,
+      maps and elevation, FIA and series sites, open literature, containers). No other hosts, no accounts and no
+      paywall or bot-check bypass (CLAUDE.md Forbidden actions; PLAN-DEF-07). Every downloaded file gets a provenance
+      sidecar with URL, licence, UTC time and SHA-256 (CLAUDE.md Environment; src/adtfs/core/provenance.py). Raw data
+      lives under ADTFS_DATA_ROOT outside git within a 60 GB budget (docs/data_sources.md). Paywalled primaries are used
+      only through knowledge-base numbers unless the user provides legitimate access (approved plan section 12).
+      Dataset downloads started with the M1 audits. M1 (ADR-0016, decision D1): us.aws.cdn.hf.co is a redirect-only
+      host followed only from huggingface.co and recorded in the sidecar field final_host; all 259 AC-gym sidecars carry
+      it and redirect_only_host_violations is 0 (audit_acgym.json). The steward's sidecar audit found 0 host violations
+      across 1,063 files with sidecars (audit_licences.json, snapshot taken before the final_host backfill). One
+      gist.github.com page access by the CFD lane on 2026-09-14 is a recorded deviation, and no value from it is used
+      (spike_cfd_toolchain.json deviations).
+
+  - id: "INS-ENV-02b"
+    source: "instructions.md > Environmental Capabilities & Constraints > 2. Web & Knowledge Access"
+    text: "Use the high-priority research URLs in the local sources.md (compiled from NotebookLM) to ensure math-heavy domain authority."
+    status: in_progress
+    milestones: [M0, M1, M6, M11, M12]
+    gates: [G1, G11, G12]
+    evidence: ["sources.md", "docs/references.md", "docs/knowledge_base.md", "docs/planning/knowledge_base_pass1.md", "configs/provenance/kb_facts.yaml", "validation/reports/audit_packs.json"]
+    notes: >-
+      The curated sources were swept by research agents and fact-checked by independent verifiers in two passes; the
+      results are the knowledge-base sections src-aero, src-solvers, src-operators and src-pinns, whose fact ids are
+      cited in code, ADRs and gates (CLAUDE.md). Not every source was readable: #33/#34 (TechRxiv DES/DDES preprint)
+      returned HTTP 403 (KB src-aero summary) and #8 has no URL (MISS-01). The FastF1 and Deep Dynamics coverage claimed
+      by instructions.md is absent (MISS-02). docs/references.md (lead-engineer override 3) rewrites the 44 entries as
+      English citations, records the gaps and adds the verified primary references the knowledge base relied on. G11
+      requires every report number to be traced to gate JSON or a KB id. G12 requires this trace green or visible ADR
+      waivers, which covers the source gaps MISS-01 and MISS-02. M1: the packs cite 51 KB facts, registered in
+      configs/provenance/kb_facts.yaml with their verdicts (18 confirmed, 14 corrected, 10 unchecked, 9 unverifiable;
+      audit_packs.json kb_facts), so weak verdicts stay visible wherever a pack prior relies on them.
+
+  - id: "INS-ENV-03a"
+    source: "instructions.md > Environmental Capabilities & Constraints > 3. Version Control & Git Integration"
+    text: "Initialize a local Git repository."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["ADR-0011", ".gitattributes", ".gitignore", ".githooks/pre-commit", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      Repository initialized on branch main and reset onto origin/main so later history fast-forwards (docs/roadmap.md
+      Git bootstrap). Bootstrap details and caveats are traced under PLAN-M0-01. Done: G0 was closed with the M0 commit
+      6c7ad05 on 2026-09-14 (validation/reports/g0_env.json, 18 of 18 checks passed).
+
+  - id: "INS-ENV-03b"
+    source: "instructions.md > Environmental Capabilities & Constraints > 3. Version Control & Git Integration"
+    text: "Map the local repository to a remote GitHub repository."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["ADR-0011", ".githooks/pre-push", ".claude/settings.json", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      Remote origin is the private repository alvarovaqueroserantes/ground-effect-floor-stall-problem-statement (personal
+      profile) and main tracks origin/main (observed in the repo-local git config at trace creation). The mapping is
+      fetch-only by user decision: the push URL is DISABLED_NO_PUSH (USR-02, PLAN-DEF-02). The approved bootstrap
+      procedure fetches with a process-scoped credential for the personal account, without switching the global GitHub
+      account and without printing or storing the token (approved plan section 6; ADR-0011). G0 checks
+      origin_main_ancestor and push_url_disabled. Done: both passed in the G0 run closed with the M0 commit 6c7ad05
+      (validation/reports/g0_env.json). Locally, origin/main is the initial commit 813fc1b and the M0 commit sits on top
+      of it.
+
+  - id: "INS-ENV-03c"
+    source: "instructions.md > Environmental Capabilities & Constraints > 3. Version Control & Git Integration"
+    text: "Commit progress autonomously at logical milestones with clear, descriptive engineering commit messages."
+    status: in_progress
+    milestones: [M0, M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12]
+    gates: [G0, G1, G2, G3, G-inv, G4, G5, G6, G7, G8, G9, G10, G11, G12]
+    evidence: ["ADR-0011", "CLAUDE.md", "docs/roadmap.md"]
+    notes: >-
+      One squash commit to main per validated milestone, in English Conventional Commits style with the Co-Authored-By
+      trailer; messages are pre-drafted per milestone in docs/roadmap.md (Commit column). Commits are local only and
+      never pushed (USR-02). No local commit existed at trace creation (HEAD equalled origin/main). The first local commit
+      is the M0 commit 6c7ad05 (2026-09-14), made after G0 passed with the pre-drafted M0 message; the M1 commit follows
+      G1. A failing gate gets at most 3 fix rounds, then a waiver ADR reviewed by the critics and surfaced
+      to the user (docs/roadmap.md per-milestone loop).
+
+  - id: "INS-ENV-04"
+    source: "instructions.md > Environmental Capabilities & Constraints > 4. Execution Autonomy"
+    text: "Work without micro-guidance: design the whole system from first principles, scaffold the directory layout, write clean production-ready Python modules and run validation scripts independently."
+    status: in_progress
+    milestones: [M0, M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12]
+    gates: [G0, G12]
+    evidence: ["docs/architecture.md", "pyproject.toml", "src/adtfs/cli.py", "src/adtfs/core/config.py", "src/adtfs/core/provenance.py", "tests/unit/test_core_smoke.py", "validation/run_gates.py", "validation/gates/g0_env.py"]
+    notes: >-
+      Target layout: docs/architecture.md (Repository layout). The M0 skeleton exists: uv project, CLI entry point, core
+      configuration and provenance modules, smoke tests and the local gate runner with the G0 gate. Quality is enforced
+      by ruff, strict mypy and pytest markers (pyproject.toml) and by the per-milestone loop: adversarial reviewers, red
+      team, bug hunts until dry and at least 90 percent branch coverage on critical modules (docs/roadmap.md). Autonomy
+      is bounded by user decisions and safety rails: no push, allowlisted downloads, no accounts, no vendored GPL code,
+      no pickle deserialization, and waiver ADRs surfaced to the user (CLAUDE.md; docs/roadmap.md).
+
+  - id: "INS-INIT-01"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables (closing instruction)"
+    text: "Initialize the workspace directory."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["pyproject.toml", "uv.lock", ".python-version", "tools/ingest_fastf1/pyproject.toml", "CLAUDE.md", "README.md", "validation/reports/g0_env.json"]
+    notes: >-
+      M0 bootstrap: git governance (PLAN-M0-01), uv project with an isolated FastF1 ingest project (PLAN-M0-02) and the
+      exported English docs (PLAN-M0-03). Done: G0 was closed with the M0 commit 6c7ad05 on 2026-09-14
+      (validation/reports/g0_env.json).
+
+  - id: "INS-INIT-02"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables (closing instruction)"
+    text: "Generate the initial project roadmap."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["docs/roadmap.md", "docs/validation_gates.md"]
+    notes: >-
+      Roadmap M0-M12 with dependencies, gates and pre-drafted commit messages. Critical path M0, M1, (M2 parallel to M3),
+      M4, M6, M7, M8, M9, M11, M12; M5 (CFD) never blocks. MVP cut order: EVSI, Preisach H2, RBPF, 3D probe, ORT
+      comparator, Remotion. Where the verbatim design-panel text conflicts with the approved plan (sources_en.md with an
+      untracked Spanish sources.md, Dimensionless kept in .git/info/exclude, sandboxed .pkl handling), the lead-engineer
+      overrides at the top of docs/roadmap.md take precedence. Honest duration: on the order of days of autonomous work
+      (approved plan section 5). Done: the roadmap was committed with the M0 commit 6c7ad05 after G0 passed. At M1
+      close-out (2026-09-16) the M1 row, roles and Safety rails were aligned with override 4 and ADR-0012 to ADR-0018,
+      so the roadmap no longer describes sandboxed pickle handling.
+
+  - id: "INS-INIT-03"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables (closing instruction)"
+    text: "Begin codebase compilation now."
+    status: in_progress
+    milestones: [M0, M1]
+    gates: [G0, G1]
+    evidence: ["src/adtfs/__init__.py", "src/adtfs/cli.py", "src/adtfs/core/config.py", "src/adtfs/core/provenance.py", "tools/ingest_fastf1/src/adtfs_ingest/cli.py", "validation/run_gates.py", "src/adtfs/contracts/", "src/adtfs/core/packs.py", "src/adtfs/data/", "tools/ld_convert/", "tools/licence_inventory/", "spikes/", "benchmarks/"]
+    notes: >-
+      Sequencing deviation approved by the user: a read-only research and planning phase (61 agents: researchers,
+      adversarial verifiers in two passes, three independent architectures, judges, synthesis, critic and final
+      revision; approved plan header) preceded any code, and coding began after plan approval on 2026-09-14
+      (lead-engineer override headers in docs/architecture.md and docs/roadmap.md). Compilation started at M0 with the
+      package skeleton. At M1 the substantive modules exist but are not yet committed: frozen contracts 1.1.0
+      (ADR-0017), the pack loader and audit, the FastF1 data layer, the AC-gym converter, the licence inventory, the
+      audit and identifiability spikes and the latency benchmarks. The item stays in_progress until G1 is closed.
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # instructions.md: Problem Statement context, mandate questions Q1-Q4 and latency
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "INS-PS-01"
+    source: "instructions.md > Problem Statement > 1. System Domain & Background Context"
+    text: "Treat F2/F3 frozen-aero performance as an operational, transient vehicle-dynamics problem in which floor downforce couples non-linearly and time-dependently to ride height and suspension motion."
+    status: in_progress
+    milestones: [M1, M3, M8]
+    gates: [G1, G3, G8]
+    evidence: ["configs/vehicles/f2_2024.yaml", "configs/vehicles/f3_2025.yaml", "src/adtfs/core/packs.py", "validation/reports/audit_packs.json", "ADR-0017", "ADR-0018"]
+    notes: >-
+      Design: F2-2024/F3-2025 vehicle packs (M1), port-Hamiltonian vehicle with implicit aero coupling (M3) and a legal
+      setup-space analysis (M8) (docs/architecture.md Layers L3 and L6). M1: the F2 2024 and F3 2025 packs exist under
+      contracts 1.1.0 with floor-state thresholds attached at the reference attitude by construction (ADR-0018); the
+      coupling itself is M3 work. Campos Racing is named in instructions.md only as
+      an example team; no team data, affiliation or endorsement exists, and team inputs are optional requests under NDA
+      (approved plan section 12). Design intent weakens the premise that F2/F3 floors stall often (INS-PREM-07).
+
+  - id: "INS-PS-02"
+    source: "instructions.md > Problem Statement > 2. The Core Problem (The Choking Mechanism)"
+    text: "When FRH or RRH drops below a critical threshold the boundary layer stalls, the mass flow chokes and downforce is lost instantaneously."
+    status: deviation
+    milestones: [M3, M5, M6]
+    gates: [G3, G5, G6]
+    evidence: ["docs/architecture.md", "docs/equations.md", "docs/knowledge_base.md"]
+    notes: >-
+      Mechanism refined by research: diffuser stall is asymmetric breakdown of the counter-rotating edge vortices
+      combined with separation, not plain 2D boundary-layer separation (KB aero-01, aero-03; KB src-aero summary;
+      approved plan section 1). Instantaneous loss is not assumed: each region carries a convective lag prior
+      tau = c L_f/U with c in [1, 8] and tau_att >= tau_sep (docs/equations.md section 5). This lag is a modelling prior,
+      not an established result for floors: the few-L/U time scale is unsourced inference (KB aero-19, low confidence;
+      the KB aero section summary, item 6, labels it the researcher's own inference), the Goman-Khrabrov time constants
+      were validated only on pitching airfoils and their scaling to floors is inferred (KB hysteresis-02; KB hysteresis
+      section verifier-added facts), none of the curated ground-effect sources gives a dynamic re-attachment time
+      constant (KB src-aero-10), and docs/equations.md section 5 marks the transfer as unvalidated. "Choke" is modelled
+      as vortex breakdown plus viscous blockage, with compressibility as a separate isentropic quasi-1D option
+      (docs/architecture.md Q2). The threshold depends on rake and roll as well as ride height (KB aero-13, aero-14) and
+      carries a Reynolds-number shift (docs/equations.md section 5); left, right and front regions have separate states.
+
+  - id: "INS-PS-03"
+    source: "instructions.md > Problem Statement > 2. The Core Problem (The Computational Bottleneck)"
+    text: "Steady-state CFD maps miss transient hysteresis, while transient 3D CFD is too slow for lap-by-lap use under computing caps."
+    status: in_progress
+    milestones: [M1, M5, M8, M9]
+    gates: [G1, G5, G8, G9]
+    evidence: ["ADR-0007", "ADR-0014", "validation/reports/spike_cfd_toolchain.json", "docs/audits/cfd_toolchain_smoke.md"]
+    notes: >-
+      Consistent with research: the only open F2-family (GP2) steady CFD map has its maximum downforce at the lowest front
+      ride height, i.e. no steady stall (KB aero-07). Design keeps CFD in the background and never on the critical path
+      (docs/architecture.md ADR 7): M5 runs a validation ladder, a dimension-tagged 2D rate lane and a budgeted 3D
+      canonical-body probe with a stop rule (G5, non-blocking). Decisions are compared with a memoryless map (G8) and a
+      static-map ablation is required (docs/validation_gates.md Ablations). Laptop CFD informs a canonical bluff body
+      only; transfer to F2/F3 is none by default without an ADR (docs/architecture.md ADR 7 and Honest limitations).
+      M1 toolchain smoke tests (G1; ADR-0014 Amendment 1): the native Warp D2Q9 kernel is smoke-tested, not validated
+      before G5, and its grid-converged centreline value is 1.43 % to 1.48 % more negative than the KB cfd-11 point
+      (unchecked); the XLB-WSL2 section is inconclusive; the OpenFOAM section keeps its 2026-09-14 result because Docker
+      Desktop did not start for a re-run (spike_cfd_toolchain.json).
+
+  - id: "INS-PS-04"
+    source: "instructions.md > Problem Statement > 3. The Available Data Framework & Infrastructure (Raw Structural Physics Limits)"
+    text: "Unify telemetry with engineering boundary rules: mass conservation, Navier-Stokes constraints and chassis kinematics (spring rates, damping, mass shifts in dive, squat and roll)."
+    status: in_progress
+    milestones: [M1, M3]
+    gates: [G1, G3, G-inv]
+    evidence: ["ADR-0002", "ADR-0005", "ADR-0017", "configs/vehicles/f2_2024.yaml", "configs/vehicles/f3_2025.yaml", "validation/reports/audit_packs.json"]
+    notes: >-
+      Design: port-Hamiltonian RM4/RM7 vehicle with tyre, packers and bump rubbers, asymmetric dissipative dampers,
+      load-transfer ports and per-hole plank contact, plus a lumped Venturi floor with station flux telescoping
+      (docs/equations.md sections 3-4). Navier-Stokes is not enforced online; it appears only in offline CFD with
+      measured residuals (docs/architecture.md Q3). F2/F3 tyre stiffness, spring rates, unsprung mass and inertias are
+      not public and enter as priors to calibrate (KB vehicle section summary; vehicle-18). In the only F2-family model,
+      tyre deflection rather than suspension travel dominates dynamic ride height during porpoising (KB aero-09). M1:
+      the chassis, suspension, tyre and plank parameters exist as pack priors with status, provenance class and ground
+      condition on every parameter (audit_packs.json G1 criterion, inclusive fraction 1.0 for every pack); the physics
+      that uses them is M3 work.
+
+  - id: "INS-MISSION-01"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables (mandate)"
+    text: "Build an autonomous system that processes open-source vehicle telemetry streams, maps transient inputs to the underbody fluid state and predicts when, where and why a floor stall occurs over a continuous race lap."
+    status: in_progress
+    milestones: [M1, M2, M3, M4, M7, M9, M10, M11]
+    gates: [G1, G2, G3, G4, G7, G9, G10, G11]
+    evidence: ["ADR-0008", "validation/reports/audit_fastf1.json", "validation/reports/audit_acgym.json", "src/adtfs/data/"]
+    notes: >-
+      Decomposed into INS-Q1 to INS-Q4 and INS-LAT. Caveats: public open-source telemetry is about 3.7 Hz, not
+      high-frequency (INS-PREM-01); the "fluid state" is a reduced-order hybrid floor state with a lumped Venturi
+      closure, not a resolved flow field (docs/architecture.md Q3 and Honest limitations); every output is a posterior
+      with an evidence grade A-D, and F2/F3 stall outputs remain grade D until team logs exist (CLAUDE.md). Planned
+      end-to-end demo: FastF1 sessions, track twin, estimation, attributed events, Pareto analysis and dashboard
+      (approved plan section 11). M1 covers the first stage, ingestion: native FastF1 streams for 2024 Q and R at four
+      circuits pass the G1 completeness, unit and offset criteria (audit_fastf1.json, ADR-0012 Amendment 1), and the
+      AC-gym simulator stints are converted and audited (audit_acgym.json, ADR-0013).
+
+  - id: "INS-Q1"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables > 1"
+    text: "Bridge macro-telemetry channels (speed, G-forces) to localized, high-frequency spatial ride heights without physical ride-height sensors."
+    status: in_progress
+    milestones: [M1, M2, M3, M4, M9]
+    gates: [G1, G2, G3, G-inv, G4, G9]
+    evidence: ["ADR-0001", "ADR-0002", "ADR-0008", "ADR-0012", "ADR-0013", "validation/reports/audit_fastf1.json", "validation/reports/audit_acgym.json", "validation/reports/spike_gps_free_localization.json"]
+    notes: >-
+      Design: Bayesian state estimation with an explicit information budget (docs/architecture.md Q1): multi-lap track
+      twin; asynchronous jerk-state Kalman filter with RTS/FFBS on native car and position streams plus OU input-bias
+      states; port-Hamiltonian RM4/RM7 vehicle giving FRH, RRH, per-side gaps and per-hole plank clearance as
+      posteriors. Content above the telemetry Nyquist frequency (about 1.85 Hz at 3.7 Hz) comes from the model and track
+      priors, is tagged model-generated through iota_b and carries sigma (KB telemetry-06, telemetry-24). Error curves
+      versus sampling rate at 3.7, 10, 25, 60 and 200 Hz and 1 kHz are published (approved plan section 4.4).
+      Acceptance (G4): red-team truth simulator at T2/T1, T0 against the PP0/PP1 baselines with no vertical information
+      claimed, and AC-gym per-band skill on suspension travel (also the damper-position truth, since the ACTI export has
+      no damper-pot channel), CG height, pitch and roll, and datum-free axle ride-height variation. Ride-height variation
+      is scored only as the residual after a BRN/RBR geometric map when travel or tyre channels are estimator inputs, and
+      its skill is evidence correlated with travel skill (ADR-0013 Amendment 1; docs/validation_gates.md G4). Team
+      logs change importer profiles, localization operators and observation-operator calibration, raising the grade to
+      B or A; laser ride-height sensors may be constrained in F2 (Art. 8.4.11), so grade B may be the realistic ceiling
+      (docs/architecture.md Honest limitations). M1 status: the native FastF1 streams pass the G1 completeness rule at
+      Catalunya, Monza, Spa-Francorchamps and Spielberg (1271, 994, 877 and 1340 clean laps; audit_fastf1.json); the ACTI
+      ride height is almost exactly a linear map of suspension travel and loaded radius (audit_acgym.json
+      ride_height_dependence). The GPS-free localization prototype (spike only, not a gate run) reaches a median error of
+      0.79 m and a p95 of 2.03 m on the held-out layout with a map built from noisy laps, but its 90 % coverage is 0.829
+      (between-drive 95 % interval 0.818 to 0.839), below the G2 band of 0.85 to 0.95 (spike_gps_free_localization.json
+      evaluation B|laps).
+
+  - id: "INS-Q2"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables > 2"
+    text: "Mathematically represent and retain the continuous memory of aerodynamic flow separation and re-attachment over a sequential time series."
+    status: in_progress
+    milestones: [M1, M3, M4, M5, M6, M9]
+    gates: [G1, G3, G-inv, G4, G5, G6, G9]
+    evidence: ["ADR-0001", "ADR-0003", "ADR-0004", "ADR-0006", "ADR-0007", "ADR-0008", "ADR-0018", "validation/reports/spike_model_class_recovery.json", "validation/reports/audit_packs.json", "docs/audits/spikes_identifiability.md"]
+    notes: >-
+      Design: stochastic hybrid floor state per region (left, right, front) with attached and stalled modes, separate
+      stall and re-attachment thresholds shifted by rake, roll and Re, a bounded in-band intrinsic hazard, a Rice hazard
+      for residual roughness only, explicit kerb, bump and packer inputs and mode-conditioned convective lags; relay and
+      Goman-Khrabrov models are limit cases (docs/equations.md section 5; docs/architecture.md Q2). Research basis:
+      diffuser hysteresis is static bistability, so a lag-only GK model is insufficient (KB hysteresis-03; KB aero
+      section verifier-added facts); the upper branch is unstable inside the band (KB hysteresis-05); loops appear only
+      for 15-20 deg diffusers (KB aero-03, hysteresis-06). Suspension hysteresis is banned in F1 (KB vehicle-09) and
+      F2/F3 allow only supplier springs plus solid packers and bump rubbers (KB vehicle-07), so memory sits in the floor
+      state and tyre. Whether a static loop exists is a model-selection question (Delta = 0 versus Delta > 0) that only
+      data able to support it can answer (docs/architecture.md Q2). For F2/F3 floors only T2/T1 team logs can answer it,
+      and they are not available to the project (MISS-04); with public data the posterior equals the prior
+      (docs/architecture.md Q2 and Honest limitations). Canonical-body CFD and literature answer it for the canonical
+      body only: 2D CFD never updates the loop width, a qualified 3D probe updates only a canonical-body Delta, and no
+      canonical-body Delta enters F2/F3 packs without a transfer ADR (ADR-0007 decisions 2 and 4; G6 registry check).
+      G6 tests model-class recovery at T2 and T1 on synthetic red-team truth worlds (T0 is reported non-identifiable),
+      which is evidence about the procedure, not about real F2/F3 floors (docs/validation_gates.md G6; ADR-0008). G9
+      requires the GK-only ablation to fail the static-loop test. Streaming uses a shared-covariance IMM with mode
+      offsets and CUSUM/GLR; exact posteriors come only from the offline IMM-RTS over 8 joint modes. M1 (ADR-0018): the
+      stall thresholds have an explicit datum and station and leave the floor attached at the reference attitude by
+      construction (P(stalled at reference) 0 in all four stall packs; audit_packs.json). The like-for-like recovery
+      prototype on synthetic truth worlds (N = 100 per class and tier, open-loop likelihood for every class) recovers
+      300/300 at T2 but 262/300 at T1, below the G6 bar, with relay recall 71/100; removing only the slow gap bias gives
+      291/300 (paired McNemar p = 4.9e-6), and 43 of 100 relay truths drawn from the pack hazard priors have the loop
+      erased at quasi-static rates (spike_model_class_recovery.json). G6 is not lowered: M4 estimates gap and floor
+      state jointly and scores every class through a filter, M6 re-runs recovery at N = 100, and in-band loop outputs
+      are labelled prior-driven until the hazard parameters contract.
+
+  - id: "INS-Q3"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables > 3"
+    text: "Ensure outputs respect strict fluid conservation laws and physical boundary layers, preventing non-physical anomalies and false predictions."
+    status: planned
+    milestones: [M2, M3, M4, M7, M9, M12]
+    gates: [G-inv, G3, G4, G7, G9, G12]
+    evidence: ["ADR-0002", "ADR-0003", "ADR-0005", "ADR-0008"]
+    notes: >-
+      Guarantees come by construction (parameterization, closed-form updates, projections), not loss penalties
+      (CLAUDE.md). Exact for the reduced model: X in [0, 1], mode probabilities on the simplex, valid Cholesky factors,
+      downforce non-decreasing in X (a stall never raises downforce), F >= F_S, flux telescoping (rho*u*A in the
+      compressible variant), one-sided tyre and plank forces, F_d*v >= 0, v >= 0 and the discrete energy identity with
+      logged Newton error (docs/equations.md section 10; G-inv requires 1e7 fuzzed steps with 0 violations).
+      Conditional: non-increasing total pressure only for monotone u(x). Not claimed: online Navier-Stokes conservation;
+      the base-pressure balance, losses, edge and squeeze injection and added mass are labelled closures
+      (docs/architecture.md Q3), and boundary-layer physics enters only through these closures and bounded thresholds.
+      False predictions are controlled statistically, not guaranteed: SBC (G4), calibration ECE and a null-world
+      false-event limit (G7), OOD detection or coverage (G9) and mutation testing on kernels (G12).
+
+  - id: "INS-Q4"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables > 4"
+    text: "Clearly isolate and pinpoint the exact moments the underfloor stalls when interacting with track anomalies such as kerbs or high-velocity bottoming zones."
+    status: planned
+    milestones: [M2, M4, M7, M8]
+    gates: [G2, G4, G7, G8]
+    evidence: ["ADR-0003", "ADR-0008"]
+    notes: >-
+      Design: onset and offset posteriors in time and arc length from smoothed mode paths; taxonomy (kerb, bump, vertical
+      compression, braking dive, roll, aero squat, grounding, P1 and P2 porpoising, unexplained); efficient Shapley
+      attribution over exogenous or mechanism interventions with shared switching clocks; probability of necessity;
+      decomposed hysteresis cost; legal fix cards (docs/architecture.md Q4). Caveat on "exact moments": public data
+      supports only zone-level localization (lap overlay error about +/-10 m and about 21 m per sample at 300 km/h; KB
+      telemetry-12, telemetry-24); design estimates are about +/-10-25 m at T0 and about +/-20-50 ms plus localization
+      sigma at T1 (docs/architecture.md Q4). Online causes are provisional and final causes come from offline smoothing.
+      Kerb geometry, kerb use, bump maps and roughness are priors, so kerb causes are probabilistic and kerb advice is
+      withheld below grade B (G8). Bottoming (plank contact, per-hole wear) is a separate event class from floor stall
+      (KB vehicle-12). Acceptance: G7 (T1 event F1-score, T0 zone AUROC, top-1 cause, P1/P2 recall, null world,
+      detection latency).
+
+  - id: "INS-LAT"
+    source: "instructions.md > Problem Statement > 4. Sandbox Mission Deliverables (mandate)"
+    text: "Predict floor-stall events instantaneously, with sub-millisecond latencies."
+    status: in_progress
+    milestones: [M1, M10]
+    gates: [G1, G10]
+    evidence: ["ADR-0001", "ADR-0010", "benchmarks/spikes/imm_latency.py", "benchmarks/cpu_sets.py", "validation/reports/spike_imm_latency.json", "validation/reports/spike_cpu_sets.json"]
+    notes: >-
+      Definition: compute time per model tick (ingest, predict, update, emit) and arrival-to-emit lateness under
+      busy-wait pacing, reported separately (docs/architecture.md Real-time inference). G1 spike: shared-covariance IMM
+      p99 <= 250 microseconds pinned, else an RM4 ADR. G10: compute p99 <= 250 microseconds and p99.9 <= 600
+      microseconds over at least 1e6 ticks on a pinned Zen 5 logical processor; 10 min paced at 1 kHz with lateness
+      above 1 ms in at most 1e-5 of ticks; 0 allocations; RM4 public replay at least 50x and RM7 team replay at least
+      500x real time; CUDA comparators reported. The maximum is reported, not gated, because Windows gives no hard
+      real-time guarantee. Scope: for F2/F3 live transmission is prohibited and data arrives after the session (F2 TR
+      Art. 8.4.1 and 8.6.2 read in design review; F3 official page "no telemetry"), so the figure is a replay throughput
+      and determinism guarantee, not live pit-wall inference (docs/architecture.md). For public data at about 3.7 Hz
+      latency is not the binding constraint (KB realtime-01; KB realtime section contradictions). Windowed
+      physics-constrained networks such as Deep Dynamics run at about 1.4 ms per call (KB hysteresis-16), so single-step
+      recurrent updates are used. M1 status: the CPU-set map is recorded (spike_cpu_sets.json: benchmark LP 2 is a Zen 5
+      logical processor with SMT sibling LP 3). The G1 IMM spike report of 2026-09-14 is not clean evidence (status
+      complete_contaminated, evidence_clean false, because other processes loaded the CPU during the timed windows), so
+      the G1 spike item stays open until the exclusive-window re-run (orchestrator decision D12; ADR-0010 Amendment 1).
+      No accepted GPU streaming measurement exists yet.
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # instructions.md: problem-statement premises contradicted by verified research
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "INS-PREM-01"
+    source: "instructions.md > Problem Statement > 3. The Available Data Framework & Infrastructure (Macro-Vehicle Telemetry)"
+    text: "Open-source telemetry (FastF1 ecosystem, community MoTeC CSV exports) samples real race laps at 100-200 Hz."
+    status: deviation
+    milestones: [M1, M2, M4, M9, M11, M12]
+    gates: [G1, G2, G4, G9, G11, G12]
+    evidence: ["CLAUDE.md", "README.md", "docs/architecture.md", "docs/knowledge_base.md", "ADR-0012", "validation/reports/audit_fastf1.json"]
+    notes: >-
+      Contradicted. Public F1 feeds run at about 3.7-4 Hz: FastF1 raw car data is usually 240 ms and position data usually
+      220 ms, on two asynchronous time bases (KB telemetry-04, telemetry-05); OpenF1 documents about 3.7 Hz (KB
+      telemetry-06); a direct OpenF1 query measured car_data intervals of 160-440 ms and location intervals of 60-820 ms
+      with no coincident timestamps (KB telemetry-07, telemetry-08); the Nyquist frequency is about 1.9 Hz and one sample
+      spans about 21 m at 300 km/h (KB telemetry-24; see also groundtruth-16, realtime-01). Consequences: the design basis
+      is fs = 3.7 Hz; everything above the Nyquist frequency (porpoising, kerbs, bumps) is generated by the model and track
+      priors, tagged and given sigma; error curves versus sampling rate are published (INS-Q1); FastF1 merged or
+      interpolated samples never enter physics (KB telemetry-11; CLAUDE.md). Claiming 100-200 Hz public telemetry is a
+      banned claim in every deliverable (CLAUDE.md Forbidden actions; claims critic in docs/roadmap.md). Sub-millisecond
+      latency therefore binds only for team-logger or synthetic streams (INS-LAT). M1 measurement on the 2024 Q and R
+      store: the shared feed grids of both streams have a median interval of 0.24 s in all 8 sessions, and hundreds of
+      clean laps per circuit contain feed-wide intervals above 1 s (audit_fastf1.json; ADR-0012 Amendment 1).
+
+  - id: "INS-PREM-02"
+    source: "instructions.md > Problem Statement > 3. The Available Data Framework & Infrastructure (Macro-Vehicle Telemetry)"
+    text: "Readily available channels include Time, Speed, longitudinal acceleration (Ax), lateral acceleration (Ay), Throttle and Brake."
+    status: deviation
+    milestones: [M1, M2, M9]
+    gates: [G1, G2, G9]
+    evidence: ["docs/equations.md", "docs/knowledge_base.md"]
+    notes: >-
+      Contradicted. FastF1 and OpenF1 have no native longitudinal, lateral or vertical acceleration channels, and the
+      FastF1 request for them was closed as not planned (KB telemetry-18). Car data holds Speed, RPM, nGear, Throttle,
+      Brake and DRS; position data holds X/Y/Z in 0.1 m steps (KB telemetry-03, groundtruth-17). Brake is on/off only (a
+      bool, or 0/100 in OpenF1) with no pressure (KB telemetry-03, telemetry-06). Raw Time is inaccurate and duplicated;
+      Date (UTC) is the only usable time axis (KB telemetry-04). Throttle semantics differ between FastF1 and OpenF1 (KB
+      telemetry section verifier-added facts), and naive finite-difference accelerations fail (KB telemetry-19).
+      Consequences: accelerations are derived states of the asynchronous kinematic smoother with OU input biases
+      (a_y = v^2 kappa_h and n_z = g cos(gamma) + v^2 kappa_v; docs/equations.md section 1); TracingInsights
+      accelerations serve only as a baseline and ablation input (KB telemetry-20; docs/validation_gates.md Ablations). G1
+      checks units and the car-position offset on native streams; G2 checks derived kinematics on degraded AC-gym data.
+
+  - id: "INS-PREM-03"
+    source: "instructions.md > Problem Statement > 1 and 4 (implied premise: telemetry streams exist for the F2/F3 target and can be processed instantaneously)"
+    text: "Open-source telemetry streams exist for the F2/F3 target series and can be processed as the car runs."
+    status: deviation
+    milestones: [M1, M2, M4, M10, M11]
+    gates: [G1, G2, G4, G10, G11]
+    evidence: ["CLAUDE.md", "docs/architecture.md", "docs/data_sources.md", "docs/knowledge_base.md", "validation/reports/audit_regs_results_dem.json", "docs/audits/regulations_f2_f3.md"]
+    notes: >-
+      Contradicted. No public F2/F3 car telemetry exists: F2 live timing shows timing, sectors, speed traps and weather
+      only (KB telemetry-22); the credentialed HH Timing F2/F3 feed is timing-only with +/-1 s session time (KB
+      telemetry-23); FastF1 and OpenF1 cover F1 only (KB groundtruth-18). F2 TR Art. 8.4 allows only the Promoter
+      marshalling GPS, bans extra loggers and requires data in the F2 system format handed to the Promoter (KB
+      vehicle-08). The design review read F2 TR 2025 Issue 3 Art. 8.4.1, 8.4.2, 8.4.6, 8.4.7, 8.4.13 and 8.6.2 directly
+      and the F3 official page ("no telemetry", Marelli data logger) (docs/architecture.md Revision notes, must-fix 5;
+      docs/planning/design_panel.md critic findings). Consequences: F2/F3 team data is a post-session Marelli-type export
+      without GPS; a format-agnostic ChannelMap importer (profiles marelli_wintax_export, motec_csv, acgym_ld) and GPS-free
+      localization with its own G2 criterion; S-replay replaces a live team mode (INS-LAT); F2/F3 stall outputs stay grade
+      D until team logs exist; claiming F2/F3 validation or live F2/F3 inference is banned (CLAUDE.md). The equivalent F3
+      TR articles were verified at M1 for F3 2025 Issue 4b and Issue 5, including the telemetry, GPS, logger hand-over and
+      additional-sensor rules (audit_regs_results_dem.json: g1_f3_tr_data_setup_articles_verified true, 18 of 18 checks
+      per document). A team sample export with channel list and sensor installation details (Art.
+      8.4.7) is a required user input (docs/data_sources.md).
+
+  - id: "INS-PREM-04"
+    source: "instructions.md > Problem Statement > 3. The Available Data Framework & Infrastructure (Macro-Vehicle Telemetry)"
+    text: "Exported community MoTeC log structures in .csv format are an available source of real-world race-lap telemetry."
+    status: deviation
+    milestones: [M1, M4]
+    gates: [G1, G4]
+    evidence: ["CLAUDE.md", "docs/architecture.md", "docs/data_sources.md", "docs/knowledge_base.md", "ADR-0013", "ADR-0016", "validation/reports/audit_acgym.json", "configs/provenance/circularity.yaml", "configs/channel_maps/acgym_ld.yaml"]
+    notes: >-
+      Not found. Research found no community MoTeC CSV exports of real F1/F2 cars (KB telemetry section, contradictions
+      with the problem statement). Neither A2RL Vmax on the Dallara SF23, the only open real-car dataset on a
+      ground-effect-era single-seater chassis (KB groundtruth-15, unchecked), nor RACECAR on the Dallara AV-21, a modified
+      Indy Lights chassis run on banked ovals (KB groundtruth-14; KB groundtruth section verifier-added facts), documents
+      ride-height or suspension channels, and F2/F3 cars log to Marelli systems (KB vehicle section verifier-added facts;
+      docs/architecture.md must-fix 5). Consequences: MoTeC CSV is one ChannelMap profile among others, not the upgrade
+      path. The closest public MoTeC-format data are the AssettoCorsaGym Dallara F317 simulator .ld logs. The design
+      assumed no ride-height channel (KB groundtruth-12, unchecked; docs/architecture.md must-fix 6). The M1 channel
+      audit of 114 human stints found ACTI Ride Height FL/FR/RL/RR channels, with left equal to right in every row of all
+      114 stints, and no damper-potentiometer channel, so damper position is suspension travel (audit_acgym.json). The
+      ride height is almost exactly a linear map of suspension travel and tyre loaded radius: a four-corner map fitted on
+      BRN/RBR explains 0.999058 (front) and 0.999051 (rear) of the Monza variance out of sample. Under ADR-0013
+      Amendment 1 the channels are datum-free simulator data for the Q1 chain only (BRN/RBR for operator development,
+      MNZ for validation), scored only as a residual when travel or tyre channels are estimator inputs, and never
+      counted as evidence independent of travel. The audit recommends proceeding, so no synthetic-fallback ADR is needed
+      (lead-engineer override 4). Only .ld, .ldx and laps_info.csv files were downloaded, and no .pkl file exists on disk
+      (ADR-0016). Claiming absolute ride-height or any stall truth from AC-gym is banned (CLAUDE.md).
+
+  - id: "INS-PREM-05"
+    source: "instructions.md > Problem Statement > 2. The Core Problem (The Hysteresis Gap)"
+    text: "The floor stalls at 16 mm while compressing and cleanly re-attaches only once the suspension extends past 22 mm."
+    status: deviation
+    milestones: [M1, M3, M6, M9, M11]
+    gates: [G1, G3, G6, G9, G11]
+    evidence: ["ADR-0006", "ADR-0018", "CLAUDE.md", "README.md", "docs/equations.md", "docs/architecture.md", "docs/knowledge_base.md", "configs/scenarios/stall_16_22mm.yaml", "validation/reports/audit_packs.json"]
+    notes: >-
+      No primary support: no accessible source gives millimetre stall or re-attachment heights for any F1, F2 or F3 car
+      (KB aero-20; KB vehicle section contradictions; KB src-aero summary). Literature hysteresis is non-dimensional and
+      model-scale: a 17 deg diffuser bluff body shows a loop at roughly h/d 0.17-0.22 (KB hysteresis-05, src-aero-03), and
+      loops were found only for 15, 17 and 20 deg diffusers, not 5 or 10 deg (KB aero-03, hysteresis-06). The Dallara
+      F308 (F3) set-up sheet already lists static front ride heights of 15-18 mm (pass-1 record of vehicle-23 and its
+      verifier-added fact; the pass-2 vehicle-23 keeps only an example 15/30 mm static pitch calculation). The datum is
+      ambiguous: reference plane and plank bottom differ by 5 mm in F2/F3 and 10 mm in F1 (KB vehicle-02, vehicle-03).
+      Consequences: thresholds are priors with an explicit datum and provenance class, the stall coordinate is chosen by
+      evidence and posteriors are reported (docs/equations.md sections 0 and 5); 16 mm and 22 mm exist only as a scenario
+      config with a datum field under configs/scenarios/, never as constants (CLAUDE.md). At M1 the scenario exists as
+      configs/scenarios/stall_16_22mm.yaml with reference_plane and plank_bottom variants. Because the frozen scenario
+      contract cannot condition on the static ride height, the pack audit reports how often the 16 mm onset lies above
+      the static front-axle ride height under the pack priors: F2 0.239588 (reference plane) and 0.440064 (plank bottom),
+      F3 0.240389 and 0.439983 (audit_packs.json; ADR-0017, ADR-0018). The pack thresholds themselves carry explicit
+      datums and stations and keep the floor attached at the reference attitude (ADR-0018). In the M11 deliverables the two values can appear only
+      as that scenario (approved plan section 9), and G11 requires every report number to be traced to gate JSON or a KB
+      id.
+
+  - id: "INS-PREM-06"
+    source: "instructions.md > Problem Statement > 2. The Core Problem (The Choking Mechanism)"
+    text: "A floor stall causes an instantaneous loss of up to 30 percent of total downforce."
+    status: deviation
+    milestones: [M1, M3, M6, M9, M11, M12]
+    gates: [G1, G6, G11, G12]
+    evidence: ["CLAUDE.md", "README.md", "docs/architecture.md", "docs/knowledge_base.md", "configs/scenarios/stall_16_22mm.yaml", "configs/vehicles/f2_2024.yaml", "configs/vehicles/f3_2025.yaml", "validation/reports/audit_packs.json"]
+    notes: >-
+      Unsupported for a whole car. The only quantified loop concerns an isolated diffuser bluff body at model scale, where
+      CL falls from about 1.9-1.95 to about 1.25-1.45, roughly a third of that body's downforce (KB hysteresis-05,
+      hysteresis-06, src-aero-03). On a generic car the diffuser contributes up to about a third of total downforce (KB
+      hysteresis-07), so whole-car loss could be much smaller unless the floor dominates. The only F2-family porpoising
+      model imposes an arbitrary decay law reaching 100 percent loss at ground contact and disclaims quantitative
+      validation (KB aero-08). A Formula SAE example shows about 40 percent CLA drop from peak (KB aero-18), which is not
+      F2 data. Consequences: loss depth is a parameter with a prior whose tail contains 30 percent (approved plan section
+      1); 30 percent is a scenario value only; stating it as fact is a banned claim (CLAUDE.md; claims critic in
+      docs/roadmap.md). The loss is also not modelled as instantaneous: a convective lag prior applies, and its transfer
+      to floors is unvalidated (INS-PS-02; KB aero-19, low confidence). The critics check the claim again in the M12
+      release audit (docs/roadmap.md M12 row), and G12 requires this trace green or visible ADR waivers. M1: the 30
+      percent value lives only in configs/scenarios/stall_16_22mm.yaml as a scenario maximum of total downforce loss,
+      and the F2 and F3 packs carry an estimated floor_stall_loss_fraction prior whose support contains it, validated
+      against contracts 1.1.0 (audit_packs.json).
+
+  - id: "INS-PREM-07"
+    source: "instructions.md > Problem Statement > 1-2 (implied premise: F2/F3 floors stall significantly and often)"
+    text: "Dynamic floor stall is a significant, recurring event class for F2/F3 cars."
+    status: deviation
+    milestones: [M4, M6, M7, M8, M9]
+    gates: [G4, G6, G7, G8, G9]
+    evidence: ["docs/architecture.md", "docs/knowledge_base.md"]
+    notes: >-
+      Weakened by design intent: the F2 2024 floor was designed not to overdrive the floor, with no porpoising expected
+      (KB vehicle-20), and the F3 2025 design criterion is very low ride height sensitivity (KB vehicle-06). Consequences:
+      the system quantifies stall margin and risk (the event may be rare or absent), bottoming and per-hole plank wear (5
+      mm new, 4 mm minimum; an F2 disqualification at Hungary 2024 measured 3.7 mm; KB vehicle-03, vehicle-21);
+      spike-and-slab evidence allows a zero-width loop (G6) and a null-world gate limits false events (G7). F2/F3 floors
+      may not be bistable at all (approved plan section 9).
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # User decisions of 2026-09-13 (approved plan section 3) and deliverables (a)-(d)
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "USR-01"
+    source: "User decision 1 (2026-09-13); approved plan section 3"
+    text: "The Dallara F2 2024 and F3 2025 are the core vehicles; F1 serves only as a proxy and validation bench."
+    status: in_progress
+    milestones: [M1, M2, M3, M9, M11]
+    gates: [G1, G3, G9, G11]
+    evidence: ["CLAUDE.md", "README.md", "configs/vehicles/f2_2024.yaml", "configs/vehicles/f3_2025.yaml", "configs/vehicles/f1_2022.yaml", "configs/vehicles/f1_2023plus.yaml", "configs/vehicles/gp2_f2_2018_ref.yaml", "src/adtfs/core/packs.py", "validation/reports/audit_packs.json", "ADR-0015", "ADR-0017", "ADR-0018"]
+    notes: >-
+      Recorded in CLAUDE.md (Mission) and README.md; implementation starts with the M1 packs: f2_2024 and f3_2025
+      primary, f1_2022 and f1_2023plus as validation bench, gp2_f2_2018_reference for literature-trend diagnostics only
+      (docs/architecture.md Stance and Repository layout). G1 requires every pack parameter, datum placement, hole
+      position and catalogue property to carry a value or prior, a status, a provenance class with ground condition and
+      a source, with the inclusive source fraction at 1.0 and the strict fraction reported (decision D10); G3 checks the F2 Monza top speed against the official 335 km/h (KB vehicle-05).
+      Honest caveats: no public F2/F3 telemetry, ride-height or stall data exists, so F2/F3 stall outputs remain grade D
+      (prior-predictive) until team logs arrive; F2/F3 kinematics come from a QSS lap simulation calibrated only to
+      archived official timing scalars if the M1 audit finds them (docs/architecture.md Honest limitations); every F2/F3
+      figure shows its grade (G11); claiming F2/F3 validation is banned (CLAUDE.md). Mass and regulation parameters are
+      versioned by regulation issue (KB vehicle-04, vehicle-06). configs/vehicles/ was empty at trace creation. M1
+      status (audit_packs.json, contracts 1.1.0, pack version 0.2.0): the G1 pack criterion passes with inclusive
+      fraction 1.0 for all five packs; strict source counts (KB id, regulation or ADR reference) are 60 of 137 (f2_2024),
+      49 of 135 (f3_2025), 49 of 90 (f1_2022), 55 of 94 (f1_2023plus) and 16 of 23 (gp2_f2_2018_ref). Every pack uses a
+      placeholder catalogue until the Dallara manuals arrive (MISS-05). The audit report as a whole is not passed: 5
+      circularity consumers in configs/provenance/circularity.yaml still name the renamed stall-threshold parameters.
+
+  - id: "USR-02"
+    source: "User decision 2 (2026-09-13); approved plan section 3"
+    text: "Commit locally only; never push."
+    status: in_progress
+    milestones: [M0, M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12]
+    gates: [G0, G12]
+    evidence: ["ADR-0011", ".githooks/pre-push", ".claude/settings.json", "CLAUDE.md", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      Enforced mechanically (PLAN-DEF-02): core.hooksPath=.githooks with a pre-push hook that always aborts, push URL
+      DISABLED_NO_PUSH, a project deny rule for git push, and CLAUDE.md forbidding git push, --no-verify, push URL edits
+      and hooksPath changes. No gate runs git push; the hook is verified by executing it directly (docs/validation_gates.md
+      Governance; G0 checks hooks_path, push_url_disabled, pre_push_hook_aborts, claude_deny_push). Remote CI stays dormant
+      (PLAN-DEF-10). Pushing remains impossible by configuration until the user asks (docs/roadmap.md). G0 was closed
+      with the M0 commit 6c7ad05 with all four checks passing (validation/reports/g0_env.json); the item stays
+      in_progress because it must stay true through the G12 release audit.
+
+  - id: "USR-03"
+    source: "User decision 3 (2026-09-13); approved plan section 3"
+    text: "GPU use is unlimited, subject to thermal control."
+    status: in_progress
+    milestones: [M1, M4, M5, M9, M10]
+    gates: [G5, G10]
+    evidence: ["CLAUDE.md", "src/adtfs/core/config.py", "benchmarks/spikes/gpu_guard.py", "validation/reports/spike_cfd_toolchain.json"]
+    notes: >-
+      Machine: RTX 5070 Laptop (Blackwell sm_120, 8 GB); NVML reports power.limit as N/A, so the power limit is treated as
+      not software-settable (docs/architecture.md Thermal policy; KB realtime-23 advises verifying this on this laptop).
+      Policy: one GPU job at a time through ADTFS_DATA_ROOT/.gpu.lock, NVML polling every 30 s, checkpoint and 10 min
+      cool-down on persistent slowdown reasons (KB realtime-24), and GPU latency runs rejected under persistent throttling
+      (G10). Only configuration exists so far (src/adtfs/core/config.py: lock path, poll interval); the NVML monitor and
+      GPU lock are planned runtime modules. Scientific budgets are not GPU caps: the 3D CFD probe keeps a pre-registered
+      budget of 80 GPU-h and 15 GB of fields with a stop rule (G5). Discrepancy to reconcile before the first GPU
+      campaign: CLAUDE.md (GPU and benchmarks) and src/adtfs/core/config.py (gpu_max_temperature_c = 87.0) keep a fixed
+      87 C trigger, whereas docs/architecture.md Thermal policy (revision-2 critic fix) triggers cool-down only when
+      HwThermalSlowdown, SwThermalSlowdown or SwPowerCap persists for more than 60 s, with no fixed temperature trigger.
+      M1 practice: the CFD lane held ADTFS_DATA_ROOT/.gpu.lock, sampled NVML every 1 s and cooled down on either rule
+      (a listed slowdown reason persisting at least 60 s, or at least 87 C); it took 2 cool-downs of 600 s each, holding
+      the lock 2,017 s for 726 s of GPU work (spike_cfd_toolchain.json warp_d2q9_cavity.gpu_time). The discrepancy is
+      therefore handled by applying both triggers, but the documents are not yet reconciled.
+
+  - id: "USR-04"
+    source: "User decision 4 (2026-09-13); approved plan section 3"
+    text: "Deliver a dashboard, a PDF technical report, a setup optimizer and a video."
+    status: planned
+    milestones: [M8, M11]
+    gates: [G8, G11]
+    evidence: []
+    notes: >-
+      Traced item by item as DEL-a to DEL-d; produced in M11 after the M9 studies and the M10 runtime (docs/roadmap.md).
+      Every F2/F3 figure shows its evidence grade, and deliverables may quote only numbers from validation/reports/*.json
+      or knowledge-base fact ids (CLAUDE.md; G11).
+
+  - id: "DEL-a"
+    source: "User decision 4(a); approved plan section 5 (M11)"
+    text: "Self-contained HTML dashboard published as a private Artifact."
+    status: in_progress
+    milestones: [M1, M11]
+    gates: [G1, G11]
+    evidence: ["validation/reports/audit_artifact.json"]
+    notes: >-
+      G11: HTML no larger than min(15 MB, verified Artifact limit), 0 network requests, 4 views plus an evidence panel.
+      The Artifact publishing path and size limit were verified at M1 (G1) by the orchestrator (decision D3;
+      audit_artifact.json, passed true): one self-contained HTML page published through the Artifact tool, private by
+      default; page limit 16,000,000 bytes, read in decimal units as the smaller interpretation; G11 budget 15,000,000
+      bytes; 0 network requests allowed, so every library is inlined. Fallback if limits bind: decimated data with a
+      local full-resolution HTML (docs/architecture.md Risks). Reviewed in the integrated browser before publication as a
+      private Artifact (approved plan section 11). The dashboard itself is M11 work.
+
+  - id: "DEL-b"
+    source: "User decision 4(b); approved plan section 5 (M11)"
+    text: "Paper-style technical report delivered as PDF."
+    status: planned
+    milestones: [M11]
+    gates: [G11]
+    evidence: []
+    notes: >-
+      Typst report rebuilt deterministically with 0 unresolved references and every number traced (G11). TeX is not
+      installed on the machine, hence Typst (approved plan section 2); the Typst Python binding was scheduled for
+      verification (approved plan section 8) and is not in pyproject.toml at trace creation. Banned claims apply
+      (CLAUDE.md).
+
+  - id: "DEL-c"
+    source: "User decision 4(c); approved plan section 5 (M8, M11)"
+    text: "Setup optimizer (CLI plus report section), including the requested heave-spring axis."
+    status: planned
+    milestones: [M7, M8, M11]
+    gates: [G7, G8, G11]
+    evidence: []
+    notes: >-
+      Legal F2/F3 setup space only: springs and torsion bars, packers and bump rubbers, damper clicks and valves, ARB, wing
+      configurations, tyre pressure at or above the minimum and camber within limits (F2 TR Art. 10.3.x, 10.4.3e/f and
+      3.3.2 verified in design review; KB vehicle-07). "Heave spring" maps to spring/torsion-bar rate plus
+      packer/bump-rubber gap (PLAN-DEF-09). Outputs: CVaR stall risk, per-hole wear constraint, P(Pareto), comparison with
+      a memoryless map, grade-gated kerb policy and EVSI as a stretch goal (G8: 100 percent legal, realized risk within
+      bound in at least 90 percent of 100 truth worlds). Fix cards come from M7. Caveats: until the Dallara F2/F3 user
+      manuals are supplied, a placeholder catalogue is used, so results illustrate the method (docs/architecture.md Honest
+      limitations); kerb policy and operational setup advice are withheld below grade B and presented as scenarios
+      (approved plan section 4.1).
+
+  - id: "DEL-d"
+    source: "User decision 4(d); approved plan section 5 (M11)"
+    text: "Explanatory video."
+    status: planned
+    milestones: [M11]
+    gates: [G11]
+    evidence: []
+    notes: >-
+      Manim CE video in the separate video/ project, at most 5 min long with self-generated visuals and no copyrighted
+      footage or logos (G11; CLAUDE.md Forbidden actions). ffmpeg is not installed, so Manim CE renders through PyAV
+      (approved plan section 2). Remotion is last in the MVP cut order (docs/roadmap.md). video/ is empty at trace
+      creation.
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Approved plan section 3: defaults applied at approval (reproduced as lead-engineer overrides in docs/)
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "PLAN-DEF-01"
+    source: "Approved plan section 3, default: commit identity (lead-engineer override 1)"
+    text: "Commit with the repo-local personal-profile identity (GitHub noreply address) set only through git config --local; never switch the global GitHub account or global git identity."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["ADR-0011", "CLAUDE.md", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      Repo-local user.name and user.email are configured (observed in the repo-local git config at trace creation; G0
+      check local_identity). The address is deliberately not repeated in this file. CLAUDE.md forbids switching the
+      global account or identity. Done: local_identity passed in the G0 run closed with the M0 commit 6c7ad05, which
+      carries the repo-local identity.
+
+  - id: "PLAN-DEF-02"
+    source: "Approved plan section 3, default: push impossible by construction (lead-engineer override 5)"
+    text: "Make pushing impossible: core.hooksPath=.githooks with an always-failing pre-push hook, push URL DISABLED_NO_PUSH, a project .claude/settings.json deny rule for git push, and CLAUDE.md forbidding --no-verify and push URL changes."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["ADR-0011", ".githooks/pre-push", ".claude/settings.json", "CLAUDE.md", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      All four layers exist at trace creation: the hook file, deny rules for git push through Bash and PowerShell, the
+      hooksPath and push URL in the repo-local git config, and the CLAUDE.md Git rules. Verification never pushes: the
+      hook is executed directly (G0 check pre_push_hook_aborts). Caveat: the plan asks for the deny rule to be verified as
+      honoured in the chosen permission mode (docs/roadmap.md Git bootstrap; approved plan section 7, G0), while the G0
+      check claude_deny_push only confirms that the rule is present in the settings file. Done: hooks_path,
+      push_url_disabled, pre_push_hook_aborts and claude_deny_push passed in the G0 run closed with the M0 commit 6c7ad05
+      (validation/reports/g0_env.json). The caveat stands: no gate verifies that the deny rule is honoured in the
+      permission mode in use.
+
+  - id: "PLAN-DEF-03"
+    source: "Approved plan section 3, default: user input files kept unchanged (lead-engineer override 3)"
+    text: "Version instructions.md and sources.md exactly as received, keep the English bibliography in docs/references.md, and exempt the inputs from the English-only rule."
+    status: done
+    milestones: [M0, M12]
+    gates: [G0, G12]
+    evidence: ["ADR-0011", ".gitattributes", "instructions.md", "sources.md", "docs/references.md", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      G0 check inputs_unchanged pins SHA-256 digests of both files as received on 2026-09-13 (INPUT_SHA256 in
+      validation/gates/g0_env.py); docs/references.md holds the English bibliography. Line endings are a decided
+      requirement, not an option (ADR-0011 decision 5). instructions.md ends all 40 of its lines in CRLF, whereas
+      sources.md is LF only (byte count on 2026-09-14, with both files still matching their pinned digests). Under
+      * text=auto eol=lf alone, git would commit and check out instructions.md with LF, so a checkout from history (a
+      builder worktree, or the G12 clean-clone reproduction of the non-CFD gates in docs/validation_gates.md) would fail
+      inputs_unchanged (ADR-0011 Context). ADR-0011 decision 5 therefore requires instructions.md -text and sources.md
+      -text after the * rule in .gitattributes before the first commit, so git never converts either input; sources.md
+      carries the entry as a guard. Exempting only README.md, as approved plan section 6 suggested (docs/roadmap.md Git
+      bootstrap likewise names -text only for README.md), was rejected (ADR-0011 Alternatives considered); README.md
+      gets -text only if its index eol is CRLF. Done at the M0 commit 6c7ad05 (2026-09-14): .gitattributes lists
+      instructions.md -text and sources.md -text after the * rule; git ls-files --eol shows attr/-text for both, with
+      index eol crlf for instructions.md and lf for sources.md (re-checked read-only on 2026-09-16); G0 checks
+      inputs_unchanged and input_attributes passed (validation/reports/g0_env.json). The history of the open state before
+      the commit (round-2 re-check at 2026-09-14 09:00 UTC) is superseded by that result. inputs_unchanged must pass
+      again on the G12 clean clone (ADR-0011 Consequences); that is a release-audit regression check, not an open part of
+      this item. Other caveat: docs/roadmap.md (M0
+      row and Git bootstrap) and docs/architecture.md (Repository layout) still mention sources_en.md, an untracked
+      Spanish sources.md and docs/problem_statement/; override 3 supersedes them.
+
+  - id: "PLAN-DEF-04"
+    source: "Approved plan section 3, default: research-only use of restricted data"
+    text: "Use FastF1 data (Formula 1 rights), OpenF1 (CC BY-NC-SA) and RACECAR (CC BY-NC) for research only."
+    status: in_progress
+    milestones: [M0, M1, M11, M12]
+    gates: [G1, G11, G12]
+    evidence: ["docs/license_register.md", "ADR-0009", "ADR-0016", "CLAUDE.md", "docs/data_sources.md", "src/adtfs/core/provenance.py", "src/adtfs/contracts/provenance.py", "validation/reports/audit_fastf1.json", "validation/reports/audit_licences.json"]
+    notes: >-
+      Licence facts: OpenF1 is CC BY-NC-SA 4.0 and intended for non-commercial, educational and research use (KB
+      telemetry-16); FastF1 is unofficial and no explicit data licence was found (KB telemetry-17); RACECAR is CC BY-NC
+      4.0 (KB groundtruth-14). In place: the M0 bootstrap version of docs/license_register.md (G1 requires it complete);
+      provenance sidecars with a research_only flag (src/adtfs/core/provenance.py); CLAUDE.md forbids using OpenF1 or
+      RACECAR data for anything but research; docs/data_sources.md marks F1 data rights as unclear (research only).
+      Operational or commercial use for a team would rely on team-owned data after legal review (docs/architecture.md
+      Risks; docs/license_register.md). The restriction must still hold at the M12 release audit, where G12 requires this
+      trace green or visible ADR waivers. M1: the FastF1 audit report carries licence
+      LicenseRef-F1-timing-data-rights-unclear with research_only true (audit_fastf1.json), and the steward's audit found
+      no downloaded RACECAR, OpenF1 or TracingInsights file under ADTFS_DATA_ROOT (audit_licences.json check
+      racecar_not_downloaded). The register's G1 completeness is pending the inventory re-run (PLAN-M0-04, ADR-0016).
+
+  - id: "PLAN-DEF-05"
+    source: "Approved plan section 3, default: research-only use (GPL .ld converter as an external process)"
+    text: "Run the GPL-3.0 .ld converter (gotzl/ldparser) only as an external process; never vendor or import GPL code."
+    status: in_progress
+    milestones: [M1]
+    gates: [G1]
+    evidence: ["ADR-0009", "docs/license_register.md", "CLAUDE.md", "docs/data_sources.md", "tools/ld_convert/pyproject.toml", "tests/unit/boundary/test_gpl_boundary.py", "tests/unit/boundary/acgym_exchange_check.py", "validation/reports/audit_acgym.json"]
+    notes: >-
+      The AssettoCorsaGym MIT loader credits GPL-3.0 gotzl/ldparser and is treated as a GPL-tainted reference only
+      (docs/architecture.md Revision notes, must-fix 6). M1: tools/ld_convert/ exists as its own uv project and converts
+      the 114 AC-gym stints to Parquet as an external process. The main environment neither imports nor can import
+      ld_convert or ldparser (audit_acgym.json main_env_file_exchange_check; tests/unit/boundary/test_gpl_boundary.py
+      scans the other source trees for such imports), and the steward's check found no ldparser or AC-gym loader import
+      outside the converter (audit_licences.json). The item stays in_progress until G1 is closed. The same rule covers fluidfoam and OpenLAP
+      (CLAUDE.md Forbidden actions; KB oss-21, oss-25); OpenFOAM runs only in Docker and exchanges files
+      (docs/architecture.md ADR 9).
+
+  - id: "PLAN-DEF-06"
+    source: "Approved plan section 3, default: never deserialize third-party pickle files (lead-engineer override 4)"
+    text: "Never deserialize third-party .pkl files, not even inside a sandbox; if the AC-gym .ld files lack the required channels, write a synthetic-fallback ADR instead."
+    status: in_progress
+    milestones: [M0, M1]
+    gates: [G0, G1]
+    evidence: ["ADR-0009", "ADR-0013", "ADR-0016", "CLAUDE.md", ".gitignore", ".githooks/pre-commit", "validation/gates/g0_env.py", "validation/reports/g0_env.json", "validation/reports/audit_acgym.json", "validation/reports/audit_fastf1.json", "validation/reports/audit_licences.json"]
+    notes: >-
+      Guards at trace creation: ADR-0009 decision 5; CLAUDE.md Forbidden actions; .gitignore and the pre-commit hook
+      reject .pkl and .pickle files; G0 check no_forbidden_tracked fails on tracked or staged pickle files. Verbatim
+      design-panel text that described a sandboxed pickle path was reconciled at M1: docs/data_sources.md Rules (data
+      steward; audit_licences.json check data_sources_has_no_sandbox_text passed) and, at M1 close-out, the G1 row of
+      docs/validation_gates.md and the M1 row, data steward role and Safety rails of docs/roadmap.md. The verbatim
+      docs/architecture.md text (ADR 9, Risks, revision note 6, tools/pkl_sandbox/ in the layout) stays unchanged but is
+      flagged by its M1 status notes as superseded by override 4. FastF1 caches (decision D5, ADR-0016): the ingest tool
+      caches HTTP responses with its own JSON serializer and .ff1pkl files are never written or loaded
+      (audit_fastf1.json storage.http_cache_pickle_files 0). AC-gym: the .ld channel audit recommends proceeding, so no
+      synthetic-fallback ADR is needed, and no .pkl was downloaded (audit_acgym.json downloads.pickle_files_on_disk
+      empty; ADR-0013). No pickle-like file exists under ADTFS_DATA_ROOT (audit_licences.json). The item stays
+      in_progress until G1 is closed.
+
+  - id: "PLAN-DEF-07"
+    source: "Approved plan section 3, default: research-only use (accounts, paywalls, bot checks, footage)"
+    text: "Create no accounts, bypass no paywalls or bot checks, use no copyrighted footage or logos, and download only from allowlisted hosts."
+    status: in_progress
+    milestones: [M0, M1, M11]
+    gates: [G1, G11]
+    evidence: ["CLAUDE.md", "docs/data_sources.md", "ADR-0016", "validation/reports/audit_acgym.json", "validation/reports/audit_licences.json", "validation/reports/spike_cfd_toolchain.json"]
+    notes: >-
+      Recorded as forbidden actions (CLAUDE.md) with the download allowlist in docs/data_sources.md. During research,
+      bot-protected and paywalled sources were not bypassed (KB aero section summary), which is why several primaries are
+      known only through abstracts or secondary reproductions. G11 requires self-generated video visuals. M1 (ADR-0016):
+      the allowlist gained the redirect-only host us.aws.cdn.hf.co (decision D1); AC-gym downloads show 0 redirect-only
+      host violations and no request URL outside the allowlist (audit_acgym.json), and the steward's sidecar audit shows
+      0 host violations (audit_licences.json). One deviation is recorded: a single gist.github.com page access by the
+      CFD lane on 2026-09-14, with no file kept and no value used (spike_cfd_toolchain.json deviations).
+
+  - id: "PLAN-DEF-08"
+    source: "Approved plan section 3, default: CUDA/AMP (lead-engineer override 6)"
+    text: "Train and batch-run learned components on CUDA under torch.amp bf16 autocast, keep physics in float32/float64 as a justified exception, and choose the streaming-kernel device by measurement with the numbers recorded in an ADR."
+    status: in_progress
+    milestones: [M0, M1, M4, M10]
+    gates: [G0, G1, G10]
+    evidence: ["ADR-0010", "pyproject.toml", "CLAUDE.md", "validation/gates/g0_env.py", "validation/reports/g0_env.json", "validation/reports/spike_imm_latency.json"]
+    notes: >-
+      Implements INS-ENV-01a and INS-ENV-01b. In place: ADR-0010 (accepted, device choice pending M10), torch 2.8.0 from
+      the cu129 index (pyproject.toml) and G0 checks for CUDA sm_120 and bf16 autocast. M1 input recorded (ADR-0010
+      Amendment 1, 2026-09-16): no accepted GPU streaming measurement yet; the IMM latency spike report of 2026-09-14 is
+      contaminated and is re-run in an exclusive window (decision D12). Pending: that re-run (G1) and the M10 amendment
+      with measured p50/p99 for numba versus torch.compile reduce-overhead CUDA graphs and the ORT CUDA EP comparator
+      (G10). torch.compile on Windows needs triton-windows 3.4.x for torch 2.8 (KB
+      realtime-10); the ORT comparator uses a separate venv with a CUDA 12 build (docs/data_sources.md; KB realtime section
+      verifier-added facts). Float64 physics rationale: KB realtime-21.
+
+  - id: "PLAN-DEF-09"
+    source: "Approved plan section 3, default: heave-spring mapping (lead-engineer override 7)"
+    text: "Map the requested heave-spring axis to spring/torsion-bar rate plus packer/bump-rubber gap, because the Dallara F2 2024 has no independent third element."
+    status: planned
+    milestones: [M1, M8]
+    gates: [G1, G8]
+    evidence: ["validation/reports/audit_regs_results_dem.json", "docs/audits/regulations_f2_f3.md"]
+    notes: >-
+      Basis: the official F2 car page lists twin dampers with torsion bars at the front and springs at the rear (KB
+      vehicle-05); F2 TR Art. 10.3 allows only supplier springs and torsion bars, damper adjustment and valves, and solid
+      packers, metal wool washers and bump rubbers, banning extra coil springs (KB vehicle-07). Caveats: confirmation
+      against the Dallara F2/F3 user manuals is pending (optional user input, approved plan section 12); the F3 2025
+      suspension layout is not verified from an FIA source in the knowledge base (it records only a Wikipedia mention of
+      helical springs, KB vehicle-06), so the F3 mapping was checked during the M1 F3 regulation audit (G1). Result: in
+      F3 2025 Issue 4b and Issue 5, Art. 10.3 allows only supplier springs and torsion bars and solid packers and bans
+      Belleville washers and extra coil springs, and no audited F2 or F3 text mentions a heave spring or third element
+      (audit_regs_results_dem.json checks.suspension_setup_freedoms and facts mentions_heave_or_third_element). The F3
+      mapping therefore matches F2. The mapping itself is implemented at M8, so the status stays planned.
+
+  - id: "PLAN-DEF-10"
+    source: "Approved plan section 3, default: CI is the local gate runner"
+    text: "Use the local gate runner as CI and keep any GitHub Actions workflow dormant, because nothing is ever pushed."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["validation/run_gates.py", "validation/gates/base.py", "validation/gates/g0_env.py", ".githooks/pre-commit", ".github/workflows/ci.yml", "CLAUDE.md"]
+    notes: >-
+      uv run python -m validation.run_gates --milestone N writes JSON reports to validation/reports/, the only quotable
+      source of numbers. Each report records the gate source SHA-256 and git HEAD (validation/gates/base.py); gate specs
+      are frozen and hashed per milestone (docs/validation_gates.md). .github/workflows/ci.yml is manual-dispatch only and
+      never runs remotely. The knowledge base had recommended remote GitHub Actions CI (KB realtime-27); user decision 2
+      supersedes it. Done: G0 was closed through the local runner with the M0 commit 6c7ad05
+      (validation/reports/g0_env.json records gate_source_sha256 and git_head). The G1 runner is orchestrator work at M1
+      (docs/validation_gates.md G1, decision D13).
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Approved plan section 6: orchestration limits (lead-engineer override 8)
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "PLAN-ORCH-01"
+    source: "Approved plan section 6 (Concurrency); lead-engineer override 8 in docs/architecture.md and docs/roadmap.md"
+    text: "Run up to about 12 simultaneous agents, of which at most 6 run heavy local builds or tests, plus one GPU job; benchmark windows are exclusive."
+    status: in_progress
+    milestones: [M0, M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12]
+    gates: [G1, G10, G12]
+    evidence: ["CLAUDE.md", "src/adtfs/core/config.py", "docs/roadmap.md", "docs/architecture.md", "benchmarks/cpu_sets.py", "validation/reports/spike_cpu_sets.json", "validation/reports/spike_imm_latency.json"]
+    notes: >-
+      In force from plan approval: no agent touches the benchmark core while a measurement runs, because more
+      simultaneous parallelism would contaminate the measurements without speeding up the real coupling (approved plan
+      section 6). Mechanisms: one GPU job at a time through the lock file ADTFS_DATA_ROOT/.gpu.lock, with a GPU campaign
+      runner holding the lock and the 3D budget ledger (CLAUDE.md GPU and benchmarks; docs/roadmap.md Roles); latency
+      benchmarks in exclusive windows at HIGH priority, pinned to a Zen 5 logical processor (default LP 2, with its SMT
+      sibling LP 3 idle and no other agent affinity on core 2) with the GPU idle, recording the CPU-set map, HAGS state,
+      timer resolution, power plan and AC or battery state per run (CLAUDE.md; docs/architecture.md Core pinning and
+      Benchmark protocol). Why it is
+      traced: the G1 shared-covariance IMM latency spike (p99 measured pinned) and the G10 compute and lateness figures
+      are valid evidence only without contention (docs/architecture.md Risks, Windows scheduling jitter), and the
+      performance reviewer checks core pinning and thermal contamination (docs/roadmap.md Roles). In place: the CLAUDE.md
+      rules and src/adtfs/core/config.py (gpu_lock_path, gpu_poll_seconds, benchmark_logical_processor). M1: the
+      CPU-set map that G1 requires is recorded (spike_cpu_sets.json from benchmarks/cpu_sets.py: 20 logical processors,
+      LP 0-7 Zen 5 and LP 8-19 Zen 5c on separate last-level caches; benchmark LP 2 is Zen 5 with SMT sibling LP 3).
+      The M1 lanes ran concurrently on the shared machine, so the latency spike and the CFD throughput repeats carry
+      contamination flags (spike_imm_latency.json cpu_quality; spike_cfd_toolchain.json throughput); the IMM spike is
+      re-run in an exclusive window after the other lanes (decision D12). Planned: the runtime modules gpu_lock.py,
+      cpu_sets.py, nvml_monitor.py and bench.py (docs/architecture.md Repository layout). Caveats: no repository file or gate enforces the agent caps, which remain an
+      orchestration rule (approved plan section 6); the verbatim docs/roadmap.md Roles line "Peak concurrency" (at most 6
+      CPU agents plus 1 GPU runner) is superseded by override 8, which allows about 12 agents of which at most 6 run
+      heavy builds or tests. The thermal-trigger discrepancy for GPU jobs is traced under USR-03. G12 requires this
+      trace green or visible ADR waivers at the release audit.
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Approved plan section 5: M0 bootstrap scope (G0 closed with the M0 commit 6c7ad05 on 2026-09-14)
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "PLAN-M0-01"
+    source: "Approved plan section 5 (M0 Bootstrap) and section 6 (Git bootstrap); docs/roadmap.md M0 row"
+    text: "Bootstrap git on origin/main with push disabled: hooksPath, disabled push URL, repo-local core.autocrlf=false and core.longpaths=true, .gitattributes before the first commit, README EOL check and removal of the stray Dimensionless file."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["ADR-0011", ".gitattributes", ".gitignore", ".githooks/pre-push", ".githooks/pre-commit", ".claude/settings.json", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      Observed at trace creation by reading the repo-local git files (no git command run): core.autocrlf=false,
+      core.longpaths=true, core.hooksPath=.githooks, push URL DISABLED_NO_PUSH, main tracking origin/main, and HEAD equal
+      to origin/main (813fc1b, no local commit yet); Dimensionless was absent (lead-engineer override 2). Before the M0
+      commit, eleven zero-byte stray files with names that look like fragments of command text appeared at the
+      repository root on 2026-09-14; the single-name check stray_artifact_removed could not catch them. Done at the M0
+      commit 6c7ad05 (2026-09-14): G0 passed 18 of 18 checks, including root_hygiene, an allowlist of expected root
+      entries that replaced the single-name check, line_endings, input_attributes, hooks_path and push_url_disabled
+      (validation/reports/g0_env.json); .gitattributes lists instructions.md -text and sources.md -text after the * rule
+      (details under PLAN-DEF-03); the repo-local settings above were re-read on 2026-09-16 (git config --local, read
+      only). The Git for Windows system config sets autocrlf=true, hence the repo-local override. Regression after the
+      M0 commit: three zero-byte untracked files named 'dict[str' (created 2026-09-16 16:14 UTC), 'list[dict[str' and
+      'tuple[EvidenceItem' (16:46 UTC) sit at the repository root. Their creator is not recorded. G0 root_hygiene fails
+      on them, so the orchestrator must delete them before the M1 commit; the recurrence shows the shell-hygiene rule in
+      CLAUDE.md is still being broken.
+
+  - id: "PLAN-M0-02"
+    source: "Approved plan section 5 (M0 Bootstrap); docs/roadmap.md M0 row"
+    text: "Create the uv project on Python 3.13 with the cu129 torch index, an isolated FastF1 ingest environment (pandas < 3) and ruff, mypy, pytest and hypothesis tooling."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["ADR-0009", "pyproject.toml", "uv.lock", ".python-version", "tools/ingest_fastf1/pyproject.toml", "tools/ingest_fastf1/uv.lock", "tools/ingest_fastf1/src/adtfs_ingest/cli.py", "src/adtfs/core/config.py", "tests/unit/test_core_smoke.py", "validation/gates/g0_env.py", "validation/reports/g0_env.json"]
+    notes: >-
+      FastF1 3.8.3 pins pandas < 3 (KB telemetry-02, realtime-03), so it lives in tools/ingest_fastf1/ with its own uv
+      project and the main package never imports it (CLAUDE.md; ADR-0009; G0 check fastf1_isolated). G0 also checks Python
+      3.13, torch CUDA on sm_120, bf16 autocast, numba JIT, native Warp CUDA and a data root outside the repository. The
+      PATH python is 3.11 and must not be used (CLAUDE.md). Not present at trace creation although listed in
+      docs/architecture.md (Repository layout): tools/ld_convert/ (M1), the video/ uv project (M11) and tools/pkl_sandbox/
+      (superseded by override 4). Done: G0 passed python_313, torch_cuda_sm120, amp_bf16_autocast, numba_jit, warp_cuda,
+      fastf1_isolated and data_root_outside_repo, and was closed with the M0 commit 6c7ad05
+      (validation/reports/g0_env.json). Since then tools/ld_convert/ exists as its own uv project (M1), video/ is still
+      an empty directory for M11, and tools/pkl_sandbox/ will not be created.
+
+  - id: "PLAN-M0-03"
+    source: "Approved plan section 5 (M0 Bootstrap) and section 14 (planning artifacts); docs/roadmap.md M0 row"
+    text: "Export the planning artifacts as English repository documents (architecture, equations, validation gates, roadmap, data sources, knowledge base) together with the project CLAUDE.md and README."
+    status: done
+    milestones: [M0]
+    gates: [G0]
+    evidence: ["docs/architecture.md", "docs/equations.md", "docs/validation_gates.md", "docs/roadmap.md", "docs/data_sources.md", "docs/knowledge_base.md", "docs/planning/design_panel.md", "docs/planning/knowledge_base_pass1.md", "docs/references.md", "docs/license_register.md", "docs/adr/README.md", "CLAUDE.md", "README.md"]
+    notes: >-
+      docs/architecture.md and docs/roadmap.md reproduce the design-panel output verbatim except for e-mail redaction,
+      headed by the lead-engineer overrides that take precedence. Known inconsistencies left in that verbatim text are
+      traced under PLAN-DEF-03, PLAN-DEF-06 and USR-03. ADR-0000 to ADR-0011 recorded the M0 decisions; ADR-0012 to
+      ADR-0018 were added at M1 (docs/adr/README.md), and docs/architecture.md carries M1 status notes that point to
+      them. Not present although listed in the repository layout: docs/conventions.md. Done: all listed documents were
+      committed with the M0 commit 6c7ad05 after G0 passed.
+
+  - id: "PLAN-M0-04"
+    source: "Approved plan section 5 (M0 Bootstrap: licence register and docs/references.md); docs/roadmap.md M0 row"
+    text: "Start the licence register and the English bibliography at M0 and complete the register for G1."
+    status: in_progress
+    milestones: [M0, M1]
+    gates: [G1]
+    evidence: ["docs/license_register.md", "docs/references.md", "ADR-0016", "tools/licence_inventory/licence_inventory.py", "validation/reports/audit_licences.json"]
+    notes: >-
+      Both documents exist at trace creation; the register is labelled an M0 bootstrap version and G1 requires it
+      complete. docs/references.md replaces the sources_en.md translation named in the verbatim roadmap text (override 3).
+      M1 definition (decision D5, ADR-0016): complete means every question is closed with evidence or carried forward
+      with milestone, owner and reason, and the register section 2.6 environment inventory exists. The inventory
+      snapshot of 2026-09-16 16:56 UTC (audit_licences.json) has 23 questions: 11 closed, 11 carried (Q3 and Q18 to M12,
+      Q7, Q9, Q10 and Q19 to M2, Q8, Q12 and Q15 to M11, Q14 to M10, Q20 to M9) and 1 action pending (Q11, because the
+      AC-gym sidecars lacked final_host when the snapshot was taken); every question has a closure or carry entry and the
+      inventory exists, while the tool's stricter flag g1_licence_register_complete is false. The AC-gym lane has since
+      written final_host to all 259 sidecars (audit_acgym.json), so the inventory must be re-run before G1 is scored.
+
+  - id: "PLAN-M0-05"
+    source: "Approved plan section 5 (M0: mandate trace initialized) and section 6 (completeness critic)"
+    text: "Seed docs/mandate_trace.yaml with every instructions.md requirement, user decision, approved default and deliverable, and keep it current until the G12 release audit."
+    status: in_progress
+    milestones: [M0, M1, M4, M7, M9, M11, M12]
+    gates: [G0, G12]
+    evidence: ["docs/mandate_trace.yaml"]
+    notes: >-
+      The completeness critic updates this trace at M1, M4, M7, M9, M11 and M12 (docs/roadmap.md per-milestone loop), and
+      G12 requires it green or with visible ADR waivers. docs/roadmap.md refers to "user decisions 1-6", but the approved
+      plan records four user decisions (USR-01 to USR-04) plus approved defaults (PLAN-DEF-01 to PLAN-DEF-10); this trace
+      follows the approved plan. Coverage map: lead-engineer overrides 1-8 are traced as PLAN-DEF-01, PLAN-M0-01,
+      PLAN-DEF-03, PLAN-DEF-06, PLAN-DEF-02, PLAN-DEF-08, PLAN-DEF-09 and PLAN-ORCH-01; the ten open decisions in
+      docs/architecture.md as PLAN-DEF-01 and INS-ENV-03b (identity and scoped fetch), PLAN-M0-01 and PLAN-DEF-03 (local
+      files), PLAN-DEF-08 (CUDA/AMP), MISS-01 and MISS-02 (source gaps), PLAN-DEF-02 (deny rule), PLAN-DEF-04 to
+      PLAN-DEF-06 (research-only data, GPL converter, pickles), MISS-06 (paywalled papers), MISS-03 to MISS-05 (team
+      data), PLAN-DEF-09 (heave spring) and MISS-07 (simulator sessions). Statuses here reflect the working tree at
+      creation on 2026-09-14; the round-1 review fixes of the same day added PLAN-ORCH-01 and MISS-03 to MISS-07, and
+      the round-2 fixes re-checked the repository root, .gitattributes and .git/index at about 09:00 UTC for PLAN-M0-01
+      and PLAN-DEF-03 and restricted the INS-Q2 loop-existence evidence to the scope in docs/architecture.md Q2. M1
+      update (2026-09-16, docs lane): items owned only by M0 and G0 were set to done after the M0 commit, and M1 items
+      were updated with status and evidence from the regenerated M1 reports, ADR-0012 to ADR-0018 and orchestrator
+      decisions D1 to D13; the completeness critic reviews the trace again when G1 is closed.
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Missing inputs: gaps in sources.md and the non-blocking optional user inputs of approved plan section 12
+  # (also listed in the docs/architecture.md open decisions)
+  # ---------------------------------------------------------------------------------------------------------------
+
+  - id: "MISS-01"
+    source: "sources.md row 8; docs/data_sources.md (Required user inputs); approved plan section 12"
+    text: "Curated source #8, the NotebookLM 'Comprehensive Research Compendium: Transient Underfloor Aerodynamics and SciML Surrogate Modeling for Open-Wheel Race Cars', is available to the research."
+    status: deviation
+    milestones: [M12]
+    gates: [G12]
+    evidence: ["sources.md", "docs/data_sources.md", "docs/references.md"]
+    notes: >-
+      The entry is an internal NotebookLM Markdown document without a URL, so no research sweep could read it
+      (docs/architecture.md Honest limitations; docs/planning/design_panel.md critic, Missing). The design proceeds
+      without it. A user export is requested (docs/data_sources.md Required user inputs) and is a non-blocking optional
+      input (approved plan section 12). To be resolved or shown as a visible waiver by G12.
+
+  - id: "MISS-02"
+    source: "instructions.md > Environmental Capabilities & Constraints > 2. Web & Knowledge Access; sources.md"
+    text: "sources.md contains high-priority URLs covering FastF1, Deep Dynamics frameworks and aerodynamic hysteresis documentation."
+    status: deviation
+    milestones: [M12]
+    gates: [G12]
+    evidence: ["sources.md", "docs/references.md", "docs/data_sources.md", "docs/knowledge_base.md"]
+    notes: >-
+      sources.md lists 44 sources for a notebook titled 'Vehicle Aerodynamic Prediction with Geometry-Aware Triplane
+      Field Networks' and contains no FastF1 and no Deep Dynamics URL (every row read at trace creation; also
+      docs/architecture.md Honest limitations and docs/planning/design_panel.md critic, Missing). Hysteresis-related
+      coverage is partial, e.g. #4 (post-stall modelling paper, HTTP 403 during research), #5 (Kekus thesis), #31 (Porcar
+      et al.) and #37 (Toet) (KB src-aero and hysteresis summaries). Mitigation: official sources were used instead and
+      recorded with fact ids: FastF1 documentation, code and issues (KB telemetry-01 to telemetry-25) and the Deep Dynamics
+      paper arXiv 2312.04374 (KB hysteresis-16, reused for its physics-guard pattern and as a latency reference). Any URLs
+      the user intended are welcome as an optional input (approved plan section 12). To be resolved or shown as a visible
+      waiver by G12.
+
+  - id: "MISS-03"
+    source: "docs/architecture.md > Open decisions raised by the panel (team data under NDA, item a); docs/data_sources.md (Required user inputs); approved plan section 12"
+    text: "A sample post-session F2/F3 logger export (Marelli/WinTAX or other) with its channel list, units and sensor installation details (F2 TR Art. 8.4.7) is available to the project."
+    status: deviation
+    milestones: [M1, M12]
+    gates: [G1, G12]
+    evidence: ["docs/data_sources.md", "docs/license_register.md", "docs/architecture.md", "docs/roadmap.md", "ADR-0017", "contracts/MANIFEST.json"]
+    notes: >-
+      Not available. It is one of the two required user inputs in docs/data_sources.md, requested from Campos Racing or
+      another F2/F3 team under NDA (docs/architecture.md open decisions, item a; INS-PS-01), and a non-blocking optional
+      input (approved plan section 12). The design proceeds without it: the ChannelMap contract is frozen at M1 in
+      contracts 1.1.0 (docs/roadmap.md M1 row; ADR-0017), with channel maps so far only for the FastF1 and AC-gym
+      profiles, and register question Q19 is carried to M2 (audit_licences.json); the importer profile marelli_wintax_export stays unverified until a team sample is
+      supplied (docs/architecture.md Layers L0 and Risks). No gate in docs/validation_gates.md reads the export; G1 is
+      linked through the licence register it requires complete, which records the export as team-owned data under an
+      NDA that does not exist yet and that is never committed (docs/license_register.md section 3.4 and question Q19).
+      Measured team channels are traced under MISS-04. To be resolved or shown as a visible waiver by G12.
+
+  - id: "MISS-04"
+    source: "docs/architecture.md > Open decisions raised by the panel (team data under NDA, item b); approved plan section 12"
+    text: "F2/F3 team logs with damper potentiometers, pushrod strain gauges and brake pressure, plus ride-height lasers if fitted under F2 TR Art. 8.4.11, are available to the project."
+    status: deviation
+    milestones: [M4, M7, M8, M12]
+    gates: [G4, G7, G8, G12]
+    evidence: ["ADR-0008", "CLAUDE.md", "docs/architecture.md", "docs/validation_gates.md"]
+    notes: >-
+      Not available; requested under NDA as a non-blocking optional input (docs/architecture.md open decisions, item b;
+      approved plan section 12). Without them every F2/F3 stall number stays grade D, i.e. prior-predictive (CLAUDE.md;
+      docs/architecture.md Honest limitations); the T1 and T2 criteria of G4 and G7 are scored on red-team truth worlds,
+      which is evidence about the procedure, not about real F2/F3 floors (ADR-0008), and the only independent vertical
+      truth is the AssettoCorsaGym simulation, whose datum-free ride-height channels are a near-exact geometric map of its
+      suspension travel and loaded radius (ADR-0013 Amendment 1; docs/architecture.md M1 status notes);
+      T2 stays synthetic and simulator-only (docs/architecture.md Risks); and because G8 suppresses kerb advice below
+      grade B, no F2/F3 kerb advice can be issued. With them, importer profiles, sensor-installation metadata and localization operators change
+      and observation-operator parameters are recalibrated while the model architecture and priors stay the same,
+      raising the grade to B or A (docs/architecture.md Stance and Q1). Grade B may be the realistic ceiling for F2,
+      because Art. 8.4.11 lets only pitot tubes and pushrod-end strain gauges protrude into the airflow
+      (docs/architecture.md Honest limitations; KB vehicle section verifier-added facts on sensors under Art.
+      8.4.7-8.4.15). Team logs are a revisit trigger for ADR-0008 (real-data validation gates would be added) and for
+      ADR-0001, ADR-0003 and ADR-0006. To be resolved or shown as a visible waiver by G12.
+
+  - id: "MISS-05"
+    source: "docs/architecture.md > Open decisions raised by the panel (team data under NDA, item c); approved plan section 12"
+    text: "The Dallara F2/F3 user manuals (spring, torsion-bar, packer, bump-rubber and damper catalogue, wing configurations, minimum tyre pressures) are available to the project."
+    status: deviation
+    milestones: [M1, M8, M12]
+    gates: [G1, G8, G12]
+    evidence: ["docs/architecture.md", "docs/roadmap.md", "docs/adr/README.md", "ADR-0006", "ADR-0015", "validation/reports/audit_packs.json"]
+    notes: >-
+      Not available: the knowledge-base research could not access them and recommends obtaining them through the
+      customer team to replace inferred priors with real parameter ranges (KB vehicle section recommendations); they are
+      requested under NDA as a non-blocking optional input (docs/architecture.md open decisions, item c; approved plan
+      section 12). Consequences: pack values the manuals would give, such as track width, enter as priors to calibrate
+      (KB vehicle-05), and G1 requires every pack parameter to carry prior, source, status and provenance class; M8 uses
+      a placeholder spring, torsion-bar, packer and damper catalogue, so the G8 legality check runs against that
+      catalogue and optimizer results illustrate the method only (docs/architecture.md Honest limitations;
+      docs/roadmap.md M8 row; DEL-c); and the heave-spring mapping stays pending confirmation (PLAN-DEF-09;
+      docs/adr/README.md). The regulations already tie damper valves and wing configurations to the user-manual range
+      (KB vehicle-07). The manuals are also a revisit trigger for ADR-0006 (direct parameterization of the area-ratio
+      stall coordinate) and ADR-0015. M1: every pack uses a placeholder catalogue (audit_packs.json
+      uses_placeholder_catalogue), and the X_F/X_R datum origins the manuals would define stay estimated with +/-50 mm
+      (1 sigma) priors (ADR-0015, ADR-0017). To be resolved or shown as a visible waiver by G12.
+
+  - id: "MISS-06"
+    source: "docs/architecture.md > Open decisions raised by the panel (legitimate full-text access); approved plan section 12"
+    text: "Legitimate full-text access to Ruhrmann & Zhang 2003, Senior & Zhang 2001 and the Zhang/Toet/Zerihan 2006 figures is available for digitizing the diffuser hysteresis loops."
+    status: deviation
+    milestones: [M5, M6, M12]
+    gates: [G5, G6, G12]
+    evidence: ["docs/references.md", "docs/data_sources.md", "docs/license_register.md", "ADR-0007"]
+    notes: >-
+      Not available. All three are ASME-copyright papers. Senior & Zhang 2001 (ASME and Southampton returned HTTP 403)
+      and Ruhrmann & Zhang 2003 (Southampton copy behind a bot check, not bypassed) were read only as abstracts, and the
+      KB hysteresis facts on Zhang/Toet/Zerihan 2006 were read from a third-party full-text copy on a host that is not
+      allowlisted (docs/references.md section 3.2). The Ruhrmann & Zhang loop limits sit in the unread full text (KB
+      aero-03), so the loop numbers in use come from that review copy and from the Porcar et al. reprint: a 17 deg
+      diffuser loop at roughly h/d 0.17-0.22 (KB hysteresis-05, src-aero-03); the exact ride-down and ride-up limits, the
+      CL jumps and the reference length d remain open (KB aero section open questions). Rule until legitimate access:
+      knowledge-base numbers only, no paywall or bot-check bypass, and digitized figures never redistributed
+      (docs/data_sources.md; docs/license_register.md section 1.3 items 8 and 10; PLAN-DEF-07). Affected work: the
+      canonical-body loop prior (M6, G6) and the 17 deg loop band that the 3D probe must reproduce (G5, non-blocking).
+      Access is a revisit trigger for ADR-0007. Non-blocking optional input (approved plan section 12). To be resolved or
+      shown as a visible waiver by G12.
+
+  - id: "MISS-07"
+    source: "docs/architecture.md > Open decisions raised by the panel (optional simulator sessions); approved plan section 12; docs/license_register.md section 5 (Q20)"
+    text: "Simulator sessions recorded under the user's own licences (EA SPORTS F1 25 UDP at 60 Hz, or iRacing IBT with 360 Hz shock logging) are available as extra ride-height validation for ground-effect cars."
+    status: deviation
+    milestones: [M1, M12]
+    gates: [G1, G12]
+    evidence: ["docs/license_register.md", "docs/architecture.md", "validation/reports/audit_licences.json"]
+    notes: >-
+      Not available: recording sessions is an open user decision and a non-blocking optional input
+      (docs/license_register.md Q20; approved plan section 12). Licence question Q20 keeps the default that nothing is
+      recorded or used until the terms are checked, and at M1 it is carried to M9 with the orchestrator (user decision)
+      and the data steward as owners (audit_licences.json): the F1 25 UDP specification is provided under licence from EA for
+      reference only, and iRacing data fall under its subscription terms (KB groundtruth section resources); G1 requires
+      the licence register complete. Scope if supplied: iRacing writes per-corner ride height at 60 Hz, and on disk only
+      shock deflection, shock velocity and steering-wheel torque reach 360 Hz (KB groundtruth-01, groundtruth-02); F1 25
+      sends front and rear plank-edge heights at the rate chosen in the menus, with 60 Hz a documented option and 20 Hz
+      the configuration default (KB groundtruth-04, groundtruth-06). Simulator floors cannot validate stall or
+      re-attachment memory: Codemasters said F1 22 was built so that the diffuser does not stall, the iRacing W13
+      porpoised weakly or not at all (KB groundtruth section summary; groundtruth-21), and F1 25 does not document floor
+      stall or porpoising (KB groundtruth-20). No gate in docs/validation_gates.md uses simulator recordings. To be
+      resolved or shown as a visible waiver by G12.

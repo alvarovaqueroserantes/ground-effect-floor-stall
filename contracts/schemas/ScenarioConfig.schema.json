@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:ScenarioConfig",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "Datum": {
+      "description": "Vertical datum of a height or clearance.\n\n``reference_plane`` is the plank top (FIA Z = 0) and is the internal datum. ``plank_bottom`` lies one plank\nthickness lower, so clearance to the plank bottom is ``RH_ref - t_pl`` with ``t_pl`` 5 mm new / 4 mm minimum in\nF2/F3 and 10 mm / 9 mm in F1 (KB ``vehicle-02``, ``vehicle-03``).",
+      "enum": [
+        "reference_plane",
+        "plank_bottom"
+      ],
+      "title": "Datum",
+      "type": "string"
+    },
+    "DatumHeight": {
+      "additionalProperties": false,
+      "description": "A height of a car datum above the road with an explicit datum, for thresholds and scenario values.",
+      "properties": {
+        "value_m": {
+          "description": "Height above the road [m]; negative values mean the datum is below the undeflected road surface.",
+          "title": "Value M",
+          "type": "number"
+        },
+        "datum": {
+          "$ref": "#/$defs/Datum",
+          "description": "Datum the height is measured from."
+        }
+      },
+      "required": [
+        "value_m",
+        "datum"
+      ],
+      "title": "DatumHeight",
+      "type": "object"
+    },
+    "HysteresisClass": {
+      "description": "Floor-state model class (``docs/equations.md`` §5): convective lag only (GK-like), relay thresholds with lag and\nhazards, or a Preisach bank (ablation H2). A lag-only model has no quasi-static loop (KB ``hysteresis-03``).",
+      "enum": [
+        "lag_only",
+        "relay_lag_hazard",
+        "preisach"
+      ],
+      "title": "HysteresisClass",
+      "type": "string"
+    },
+    "LoopWidthClass": {
+      "description": "Loop-width model class: ``zero`` (Delta = 0), ``positive`` (Delta > 0, nested classes compared by bridge-sampled\nevidence) or ``shrinkage`` (continuous shrinkage prior used as sensitivity) (``docs/equations.md`` §5).",
+      "enum": [
+        "zero",
+        "positive",
+        "shrinkage"
+      ],
+      "title": "LoopWidthClass",
+      "type": "string"
+    },
+    "ScenarioKind": {
+      "description": "Kind of scenario config.\n\n- ``floor_stall_what_if``: imposed stall/reattachment thresholds and loss depth (problem-statement what-if); never a\n  pack constant (``CLAUDE.md``).\n- ``null_floor``: floor that never stalls, for false-event gates (null world, G7).",
+      "enum": [
+        "floor_stall_what_if",
+        "null_floor"
+      ],
+      "title": "ScenarioKind",
+      "type": "string"
+    },
+    "ScenarioThresholds": {
+      "additionalProperties": false,
+      "description": "Stall-onset and reattachment heights of a relay loop, both in the same explicit datum.",
+      "properties": {
+        "stall_onset": {
+          "$ref": "#/$defs/DatumHeight",
+          "description": "Height below which the attached floor stalls [m] (compression side of the loop)."
+        },
+        "reattachment": {
+          "$ref": "#/$defs/DatumHeight",
+          "description": "Height above which the stalled floor reattaches [m] (extension side of the loop)."
+        }
+      },
+      "required": [
+        "stall_onset",
+        "reattachment"
+      ],
+      "title": "ScenarioThresholds",
+      "type": "object"
+    },
+    "ScenarioVariant": {
+      "additionalProperties": false,
+      "description": "One datum variant of a scenario.",
+      "properties": {
+        "variant_id": {
+          "description": "Variant id, unique within the scenario.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Variant Id",
+          "type": "string"
+        },
+        "datum": {
+          "$ref": "#/$defs/Datum",
+          "description": "Datum in which the variant's heights are stated."
+        },
+        "floor_stall_enabled": {
+          "description": "False for a null floor that never stalls.",
+          "title": "Floor Stall Enabled",
+          "type": "boolean"
+        },
+        "thresholds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScenarioThresholds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Imposed loop thresholds; required when the floor can stall, absent otherwise."
+        },
+        "downforce_loss_fraction_max": {
+          "description": "Maximum fraction of total downforce lost in a full stall (dimensionless).",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Downforce Loss Fraction Max",
+          "type": "number"
+        },
+        "loss_reference": {
+          "const": "total_downforce",
+          "default": "total_downforce",
+          "description": "Reference of the loss fraction.",
+          "title": "Loss Reference",
+          "type": "string"
+        },
+        "hysteresis_class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HysteresisClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Floor-state model class imposed by the scenario; ``None`` for a null floor."
+        },
+        "loop_width_class": {
+          "$ref": "#/$defs/LoopWidthClass",
+          "description": "Loop-width class imposed by the scenario."
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text notes.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "variant_id",
+        "datum",
+        "floor_stall_enabled",
+        "downforce_loss_fraction_max",
+        "loop_width_class"
+      ],
+      "title": "ScenarioVariant",
+      "type": "object"
+    },
+    "StallCoordinate": {
+      "description": "Stall coordinate zeta (ADR-0006): ``AR`` area ratio A_e/A_t (dimensionless) or ``h_hat`` with zeta = -h_hat_t\n(metres), signed so that stall is always zeta > zeta_s.",
+      "enum": [
+        "AR",
+        "h_hat"
+      ],
+      "title": "StallCoordinate",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Scenario config: explicit-datum what-if values that must never be used as pack constants.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "scenario_id": {
+      "description": "Scenario id; equals the file stem.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/ScenarioKind",
+      "description": "Scenario kind."
+    },
+    "title": {
+      "description": "Short title.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "description": "Scenario content version.",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Version",
+      "type": "string"
+    },
+    "scenario_only": {
+      "const": true,
+      "default": true,
+      "description": "Marker: values are scenario inputs, never constants or priors (``CLAUDE.md``).",
+      "title": "Scenario Only",
+      "type": "boolean"
+    },
+    "source": {
+      "description": "Origin of the values (for the what-if: the user problem statement ``instructions.md``).",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Source",
+      "type": "string"
+    },
+    "kb_fact_ids": {
+      "default": [],
+      "description": "KB facts that document the evidence status of the values.",
+      "items": {
+        "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+        "type": "string"
+      },
+      "title": "Kb Fact Ids",
+      "type": "array"
+    },
+    "stall_coordinate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StallCoordinate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Stall coordinate the thresholds are expressed in (``h_hat``: gap/ride height, metres)."
+    },
+    "ride_height_locations": {
+      "default": [],
+      "description": "Where the thresholds apply (the problem statement names front or rear ride height).",
+      "items": {
+        "enum": [
+          "front_axle",
+          "rear_axle"
+        ],
+        "type": "string"
+      },
+      "title": "Ride Height Locations",
+      "type": "array"
+    },
+    "applies_to_packs": {
+      "description": "Vehicle packs the scenario may be run with (plank thickness sets the datum conversion).",
+      "items": {
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Applies To Packs",
+      "type": "array"
+    },
+    "variants": {
+      "description": "Datum variants.",
+      "items": {
+        "$ref": "#/$defs/ScenarioVariant"
+      },
+      "minItems": 1,
+      "title": "Variants",
+      "type": "array"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "kind",
+    "title",
+    "version",
+    "source",
+    "applies_to_packs",
+    "variants"
+  ],
+  "title": "ScenarioConfig",
+  "type": "object"
+}

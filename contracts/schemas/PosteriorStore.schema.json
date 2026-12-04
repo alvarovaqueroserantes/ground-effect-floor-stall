@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:PosteriorStore",
+  "x-contract-version": "1.1.0",
+  "additionalProperties": false,
+  "description": "Reserved stub (L4, milestone M4): index of a stored offline posterior and its calibration records.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "reserved": {
+      "const": true,
+      "default": true,
+      "description": "Marker: the payload is defined at milestone M4.",
+      "title": "Reserved",
+      "type": "boolean"
+    },
+    "reserved_for": {
+      "const": "M4",
+      "default": "M4",
+      "description": "Milestone that defines the payload.",
+      "title": "Reserved For",
+      "type": "string"
+    },
+    "store_id": {
+      "description": "Posterior-store identifier (referenced by ``ParameterSpec.calibration_ref``).",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Store Id",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Model spec whose parameters the store holds.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "pack_id": {
+      "description": "Vehicle pack the model is parameterized by.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Pack Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "store_id",
+    "model_id",
+    "pack_id"
+  ],
+  "title": "PosteriorStore",
+  "type": "object"
+}

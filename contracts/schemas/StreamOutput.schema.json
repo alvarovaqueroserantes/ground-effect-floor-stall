@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:StreamOutput",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "Datum": {
+      "description": "Vertical datum of a height or clearance.\n\n``reference_plane`` is the plank top (FIA Z = 0) and is the internal datum. ``plank_bottom`` lies one plank\nthickness lower, so clearance to the plank bottom is ``RH_ref - t_pl`` with ``t_pl`` 5 mm new / 4 mm minimum in\nF2/F3 and 10 mm / 9 mm in F1 (KB ``vehicle-02``, ``vehicle-03``).",
+      "enum": [
+        "reference_plane",
+        "plank_bottom"
+      ],
+      "title": "Datum",
+      "type": "string"
+    },
+    "EventState": {
+      "description": "Streaming event state machine per region: onset when P(S) >= 0.5, offset below 0.3, minimum duration\n2 tau_sep (``docs/equations.md`` §7).",
+      "enum": [
+        "quiet",
+        "onset_pending",
+        "active",
+        "offset_pending"
+      ],
+      "title": "EventState",
+      "type": "string"
+    },
+    "EvidenceGrade": {
+      "description": "Evidence grade carried by every output (``CLAUDE.md``; ``docs/architecture.md`` \"Executive summary\").\n\n- ``A``: laser ride-height channels are present (team laser sensors sample at ~770 Hz, KB ``groundtruth-23``).\n- ``B``: team logger channels such as damper pots, pushrod strain gauges and brake pressure; in F2 extra sensors\n  are logged only to the spec logger after approval (KB ``vehicle-08``).\n- ``C``: public ~3.7 Hz kinematics plus priors (KB ``telemetry-06``, ``telemetry-24``).\n- ``D``: F2/F3 prior-predictive only; no public F2/F3 telemetry exists (KB ``telemetry-22``, ``telemetry-23``).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "EvidenceGrade",
+      "type": "string"
+    },
+    "FloorRegion": {
+      "description": "Floor regions with a hybrid attachment state: left tunnel, right tunnel, front (``docs/equations.md`` §5).",
+      "enum": [
+        "L",
+        "R",
+        "F"
+      ],
+      "title": "FloorRegion",
+      "type": "string"
+    },
+    "HeightEstimate": {
+      "additionalProperties": false,
+      "description": "Posterior summary of a ride height or plank clearance with explicit datum.",
+      "properties": {
+        "mean_m": {
+          "description": "Posterior mean height above the road [m]; negative clearance means contact compression.",
+          "title": "Mean M",
+          "type": "number"
+        },
+        "sigma_m": {
+          "description": "Posterior standard deviation [m].",
+          "minimum": 0,
+          "title": "Sigma M",
+          "type": "number"
+        },
+        "datum": {
+          "$ref": "#/$defs/Datum",
+          "description": "Datum the height is measured from."
+        },
+        "credible_level": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Credible level of ``lower_m``/``upper_m`` (for example 0.9); ``None`` when no band is given.",
+          "title": "Credible Level"
+        },
+        "lower_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lower credible bound [m].",
+          "title": "Lower M"
+        },
+        "upper_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper credible bound [m].",
+          "title": "Upper M"
+        }
+      },
+      "required": [
+        "mean_m",
+        "sigma_m",
+        "datum"
+      ],
+      "title": "HeightEstimate",
+      "type": "object"
+    },
+    "InformationBand": {
+      "description": "Frequency bands of the information ratio iota_b = 1 - Var_post,b / Var_prior,b (``docs/equations.md`` §6).",
+      "enum": [
+        "below_1_hz",
+        "from_1_to_3_hz",
+        "above_3_hz"
+      ],
+      "title": "InformationBand",
+      "type": "string"
+    },
+    "InformationRatio": {
+      "additionalProperties": false,
+      "description": "Information ratio of one frequency band, iota_b = 1 - Var_post,b / Var_prior,b (dimensionless, <= 1).\n\nValues near 0 mean the band is prior-driven (model-generated); negative values flag posterior variance above the\nprior variance.",
+      "properties": {
+        "band": {
+          "$ref": "#/$defs/InformationBand",
+          "description": "Frequency band."
+        },
+        "iota": {
+          "description": "Information ratio of the band (<= 1).",
+          "maximum": 1.0,
+          "title": "Iota",
+          "type": "number"
+        }
+      },
+      "required": [
+        "band",
+        "iota"
+      ],
+      "title": "InformationRatio",
+      "type": "object"
+    },
+    "InterventionChannel": {
+      "description": "Shapley intervention channels on exogenous inputs or named mechanisms (``docs/equations.md`` §7, at most 8).\n\n- ``aero_load_reference``: q_ref in the vertical aero port, stall feedback intact.\n- ``longitudinal_acceleration_reference``: do(a_x = ref) in the pitch port.\n- ``lateral_acceleration_reference``: do(a_y = ref).\n- ``vertical_curvature_load_reference``: do(v^2 kappa_v = ref).\n- ``kerb_input_off``: do(u_k = 0).\n- ``bump_input_off``: do(b_k = 0).\n- ``roughness_input_off``: do(z_rough = 0).\n- ``static_ride_height_nominal``: do(RH0 = nominal).",
+      "enum": [
+        "aero_load_reference",
+        "longitudinal_acceleration_reference",
+        "lateral_acceleration_reference",
+        "vertical_curvature_load_reference",
+        "kerb_input_off",
+        "bump_input_off",
+        "roughness_input_off",
+        "static_ride_height_nominal"
+      ],
+      "title": "InterventionChannel",
+      "type": "string"
+    },
+    "MarginDecomposition": {
+      "additionalProperties": false,
+      "description": "Provisional online decomposition of the stall margin of one region (linearized Aumann-Shapley).\n\nMargin is zeta_s - zeta (positive on the attached side). Identity:\nmargin - reference_margin = sum(terms) + residual, where the residual is the linearization error.",
+      "properties": {
+        "region": {
+          "$ref": "#/$defs/FloorRegion",
+          "description": "Floor region."
+        },
+        "coordinate": {
+          "$ref": "#/$defs/StallCoordinate",
+          "description": "Stall coordinate of the margin."
+        },
+        "unit": {
+          "description": "Unit of margin values: ``1`` for AR, ``m`` for h_hat.",
+          "maxLength": 64,
+          "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+          "title": "Unit",
+          "type": "string"
+        },
+        "margin": {
+          "description": "Current stall margin zeta_s - zeta, in ``unit``.",
+          "title": "Margin",
+          "type": "number"
+        },
+        "reference_margin": {
+          "description": "Stall margin at the reference inputs, in ``unit``.",
+          "title": "Reference Margin",
+          "type": "number"
+        },
+        "terms": {
+          "description": "Per-channel contributions; channels are unique.",
+          "items": {
+            "$ref": "#/$defs/MarginTerm"
+          },
+          "title": "Terms",
+          "type": "array"
+        },
+        "residual": {
+          "description": "Linearization residual, in ``unit``.",
+          "title": "Residual",
+          "type": "number"
+        }
+      },
+      "required": [
+        "region",
+        "coordinate",
+        "unit",
+        "margin",
+        "reference_margin",
+        "terms",
+        "residual"
+      ],
+      "title": "MarginDecomposition",
+      "type": "object"
+    },
+    "MarginTerm": {
+      "additionalProperties": false,
+      "description": "Contribution of one intervention channel to the change of the stall margin, in the coordinate's unit.",
+      "properties": {
+        "channel": {
+          "$ref": "#/$defs/InterventionChannel",
+          "description": "Intervention channel."
+        },
+        "contribution": {
+          "description": "Contribution to margin - reference_margin, in the stall coordinate's unit (``1`` for AR, ``m`` for h_hat).",
+          "title": "Contribution",
+          "type": "number"
+        }
+      },
+      "required": [
+        "channel",
+        "contribution"
+      ],
+      "title": "MarginTerm",
+      "type": "object"
+    },
+    "RegionStreamState": {
+      "additionalProperties": false,
+      "description": "Streaming floor state of one region.",
+      "properties": {
+        "region": {
+          "$ref": "#/$defs/FloorRegion",
+          "description": "Floor region."
+        },
+        "p_stalled": {
+          "description": "Posterior probability that the region is stalled, P(m_r = S).",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "P Stalled",
+          "type": "number"
+        },
+        "expected_loss_n": {
+          "description": "Expected downforce loss E[F_A - F] of the region [N].",
+          "title": "Expected Loss N",
+          "type": "number"
+        },
+        "event_state": {
+          "$ref": "#/$defs/EventState",
+          "description": "Streaming event state machine of the region."
+        }
+      },
+      "required": [
+        "region",
+        "p_stalled",
+        "expected_loss_n",
+        "event_state"
+      ],
+      "title": "RegionStreamState",
+      "type": "object"
+    },
+    "StallCoordinate": {
+      "description": "Stall coordinate zeta (ADR-0006): ``AR`` area ratio A_e/A_t (dimensionless) or ``h_hat`` with zeta = -h_hat_t\n(metres), signed so that stall is always zeta > zeta_s.",
+      "enum": [
+        "AR",
+        "h_hat"
+      ],
+      "title": "StallCoordinate",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Output of one streaming tick; always provisional.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "Session identifier.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Model spec used by the kernel.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "tick_index": {
+      "description": "Zero-based tick counter.",
+      "minimum": 0,
+      "title": "Tick Index",
+      "type": "integer"
+    },
+    "t_ns": {
+      "description": "Tick time, int64 UTC nanoseconds.",
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "T Ns",
+      "type": "integer"
+    },
+    "data_tier": {
+      "$ref": "#/$defs/DataTier",
+      "description": "Observation tier of the data feeding the tick."
+    },
+    "synthetic": {
+      "description": "True when the tick is fed by synthetic (truth-simulator or otherwise generated) data.",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/EvidenceGrade",
+      "description": "Evidence grade of the tick outputs (capped by the tier; synthetic data never claims grade A)."
+    },
+    "frh": {
+      "$ref": "#/$defs/HeightEstimate",
+      "description": "Front ride height estimate [m] with datum."
+    },
+    "rrh": {
+      "$ref": "#/$defs/HeightEstimate",
+      "description": "Rear ride height estimate [m] with datum (same datum as ``frh``)."
+    },
+    "regions": {
+      "description": "Per-region floor state; regions are unique.",
+      "items": {
+        "$ref": "#/$defs/RegionStreamState"
+      },
+      "minItems": 1,
+      "title": "Regions",
+      "type": "array"
+    },
+    "iota_b": {
+      "description": "Information ratios, exactly one per band.",
+      "items": {
+        "$ref": "#/$defs/InformationRatio"
+      },
+      "title": "Iota B",
+      "type": "array"
+    },
+    "input_nyquist_hz": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Nyquist frequency of the measurement inputs [Hz]; content above is model-generated; ``None`` without inputs.",
+      "title": "Input Nyquist Hz"
+    },
+    "nis": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Normalized innovation squared of the tick's update; ``None`` when no measurement arrived.",
+      "title": "Nis"
+    },
+    "nis_flag": {
+      "description": "True when the NIS monitor flags a model-data mismatch.",
+      "title": "Nis Flag",
+      "type": "boolean"
+    },
+    "margin_decomposition": {
+      "default": [],
+      "description": "Provisional margin decompositions, at most one per region.",
+      "items": {
+        "$ref": "#/$defs/MarginDecomposition"
+      },
+      "title": "Margin Decomposition",
+      "type": "array"
+    },
+    "provisional": {
+      "const": true,
+      "default": true,
+      "description": "Streaming outputs are always provisional.",
+      "title": "Provisional",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "session_id",
+    "model_id",
+    "tick_index",
+    "t_ns",
+    "data_tier",
+    "synthetic",
+    "grade",
+    "frh",
+    "rrh",
+    "regions",
+    "iota_b",
+    "input_nyquist_hz",
+    "nis",
+    "nis_flag"
+  ],
+  "title": "StreamOutput",
+  "type": "object"
+}

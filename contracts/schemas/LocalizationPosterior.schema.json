@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:LocalizationPosterior",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "ArcLengthInitialization": {
+      "description": "Initial arc-length knowledge of a localization run: a known start (e.g. pit exit) or an unknown start (prior\nuniform over the lap, which a single Gaussian cannot represent).",
+      "enum": [
+        "known_start",
+        "unknown_start"
+      ],
+      "title": "ArcLengthInitialization",
+      "type": "string"
+    },
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "EvidenceGrade": {
+      "description": "Evidence grade carried by every output (``CLAUDE.md``; ``docs/architecture.md`` \"Executive summary\").\n\n- ``A``: laser ride-height channels are present (team laser sensors sample at ~770 Hz, KB ``groundtruth-23``).\n- ``B``: team logger channels such as damper pots, pushrod strain gauges and brake pressure; in F2 extra sensors\n  are logged only to the spec logger after approval (KB ``vehicle-08``).\n- ``C``: public ~3.7 Hz kinematics plus priors (KB ``telemetry-06``, ``telemetry-24``).\n- ``D``: F2/F3 prior-predictive only; no public F2/F3 telemetry exists (KB ``telemetry-22``, ``telemetry-23``).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "EvidenceGrade",
+      "type": "string"
+    },
+    "LocalizationRepresentation": {
+      "description": "Stored representation of an arc-length localization posterior (``docs/architecture.md`` §2 L1b).\n\n- ``gaussian``: one Gaussian in s per epoch (unimodal only);\n- ``gaussian_mixture``: up to ``max_modes`` weighted Gaussian modes per epoch (e.g. map-matching ambiguity on\n  symmetric circuits);\n- ``particles``: a weighted particle cloud summarized by modes, optionally stored in full.",
+      "enum": [
+        "gaussian",
+        "gaussian_mixture",
+        "particles"
+      ],
+      "title": "LocalizationRepresentation",
+      "type": "string"
+    },
+    "LocalizationSource": {
+      "description": "Arc-length localization operators (``docs/architecture.md`` §2 L1b; ``docs/equations.md`` §1).",
+      "enum": [
+        "gps",
+        "wheel_speed",
+        "beacon",
+        "map_matching"
+      ],
+      "title": "LocalizationSource",
+      "type": "string"
+    },
+    "PosteriorKind": {
+      "description": "Causal filtered posterior or smoothed posterior.",
+      "enum": [
+        "filtered",
+        "smoothed"
+      ],
+      "title": "PosteriorKind",
+      "type": "string"
+    },
+    "TimeGrid": {
+      "description": "Time grid of a stored posterior: native asynchronous sample times or a uniform grid.",
+      "enum": [
+        "native_asynchronous",
+        "uniform"
+      ],
+      "title": "TimeGrid",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sidecar describing a stored arc-length localization posterior for one session and car.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "Session identifier of the input stream frame.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "circuit_id": {
+      "description": "Circuit identifier of the track twin the arc length refers to.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Circuit Id",
+      "type": "string"
+    },
+    "lap_length_m": {
+      "description": "Reference-line lap length L [m]; s is circular on [0, L).",
+      "exclusiveMinimum": 0,
+      "title": "Lap Length M",
+      "type": "number"
+    },
+    "data_tier": {
+      "$ref": "#/$defs/DataTier",
+      "description": "Observation tier of the inputs."
+    },
+    "synthetic": {
+      "description": "True when the inputs are synthetic (truth-simulator or otherwise generated) data.",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/EvidenceGrade",
+      "description": "Evidence grade of the posterior (capped by the tier; synthetic data never claims grade A)."
+    },
+    "posterior": {
+      "$ref": "#/$defs/PosteriorKind",
+      "description": "Causal filtered or smoothed posterior."
+    },
+    "time_grid": {
+      "$ref": "#/$defs/TimeGrid",
+      "description": "Native asynchronous sample times or a uniform grid."
+    },
+    "uniform_rate_hz": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Rate of the uniform grid [Hz]; required for ``uniform`` and forbidden otherwise.",
+      "title": "Uniform Rate Hz"
+    },
+    "time_column": {
+      "const": "t_ns",
+      "default": "t_ns",
+      "description": "Time column (int64 UTC nanoseconds).",
+      "title": "Time Column",
+      "type": "string"
+    },
+    "localization_sources": {
+      "description": "Localization operators that fed the posterior; unique.",
+      "items": {
+        "$ref": "#/$defs/LocalizationSource"
+      },
+      "minItems": 1,
+      "title": "Localization Sources",
+      "type": "array"
+    },
+    "initialization": {
+      "$ref": "#/$defs/ArcLengthInitialization",
+      "description": "Known start or unknown start (prior uniform over the lap)."
+    },
+    "representation": {
+      "$ref": "#/$defs/LocalizationRepresentation",
+      "description": "Stored representation: single Gaussian, Gaussian mixture or particles."
+    },
+    "max_modes": {
+      "default": 1,
+      "description": "Number of stored mode column groups; exactly 1 for ``gaussian``.",
+      "exclusiveMinimum": 0,
+      "title": "Max Modes",
+      "type": "integer"
+    },
+    "mode_weight_floor": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Weight below which a mode is not counted in ``n_modes``; required for mixtures and particles, forbidden for a\nsingle Gaussian.",
+      "title": "Mode Weight Floor"
+    },
+    "n_particles": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Particle count; required for ``particles`` (at least ``max_modes``) and forbidden otherwise.",
+      "title": "N Particles"
+    },
+    "particles_stored": {
+      "default": false,
+      "description": "True when the full weighted particle cloud is stored in a separate table (``particles`` only).",
+      "title": "Particles Stored",
+      "type": "boolean"
+    },
+    "credible_level": {
+      "description": "Credible level of ``s_lower_m`` / ``s_upper_m`` (e.g. 0.9).",
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Credible Level",
+      "type": "number"
+    },
+    "rolling_radius_bias": {
+      "default": false,
+      "description": "True when the odometry rolling-radius bias eps_r is estimated and stored (requires wheel-speed localization).",
+      "title": "Rolling Radius Bias",
+      "type": "boolean"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "circuit_id",
+    "lap_length_m",
+    "data_tier",
+    "synthetic",
+    "grade",
+    "posterior",
+    "time_grid",
+    "localization_sources",
+    "initialization",
+    "representation",
+    "credible_level"
+  ],
+  "title": "LocalizationPosterior",
+  "type": "object"
+}

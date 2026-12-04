@@ -1,0 +1,1352 @@
+# Dallara F2 2024 under the FIA Formula 2 Technical Regulations 2025 Issue 3 (primary pack).
+# Schema: adtfs.contracts.vehicle.VehiclePack; evidence checks: uv run python -m adtfs.core.packs audit
+# Units are SI; heights use the reference plane (plank top) unless a parameter states another datum.
+# "[audit: ...]" pointers reference the M1 regulation audit (validation/reports/audit_regs_results_dem.json), which
+# verified the quoted articles against the FIA PDF; they back fixed_by_regulation statuses where the KB fact alone is
+# unchecked (e.g. vehicle-04). Placeholders are flagged as such and explain what is missing.
+contract_version: "1.1.0"
+pack_id: f2_2024
+series: F2
+season: 2025
+role: primary
+regulation_issue: "FIA Formula 2 Technical Regulations 2025 Issue 3"
+regulation_date: 2025-03-24
+fia_frame:
+  origin_description: >-
+    ISO origin at the intersection of the front wheel centre-line plane, the car centre plane (Y = 0) and the
+    reference plane (Z = 0). The F2 TR text does not define where XF = 0 and XR = 0 lie; ADR-0015 assumes the front
+    and rear wheel centre lines (as the M1 regulation audit inference f2_2025_plank_geometry_with_axle_datum_assumption
+    did), so both placements and every hole position are estimated with a +/-50 mm (1 sigma) longitudinal prior. XA
+    (plane A-A, front bulkhead) is not placed: its position relative to the axles is not public.
+  xf_origin:
+    name: xf_origin_x
+    unit: m
+    prior: {kind: normal, mu: 0.0, sigma: 0.05}
+    kb_fact_ids: [vehicle-03]
+    regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (plank and designated holes located in X_F; the text does not define the X_F origin) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+    adr_refs: [ADR-0015]
+    status: estimated
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "ISO x of the X_F = 0 plane, assumed at the front-axle centre line (ADR-0015 decision 1) with the +/-50 mm (1 sigma) longitudinal prior of decision 2. Conversions use the nominal placement; consumers that propagate the assumption sample it once per draw and shift every X_F coordinate with it."
+  xr_origin:
+    name: xr_origin_x
+    unit: m
+    prior: {kind: normal, mu: -3.135, sigma: 0.05}
+    kb_fact_ids: [vehicle-03]
+    regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (plank rear edge located in X_R; the text does not define the X_R origin) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+    adr_refs: [ADR-0015]
+    status: estimated
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "ISO x of the X_R = 0 plane, assumed at the rear-axle centre line (ADR-0015 decision 1): nominal minus the official 3.135 m wheelbase (geometry.wheelbase) with the +/-50 mm (1 sigma) prior of decision 2. XR = XF - wheelbase is an assumption-tagged check reported in validation/reports/audit_packs.json, not a validator."
+version: "0.2.0"
+notes: >-
+  Grade D (prior-predictive) pack: no public F2 telemetry, ride-height or stall data exists (KB telemetry-22,
+  telemetry-23). Sessions of the 2024 season need a pack versioned to F2 TR 2024 Issue 4.1, which the M1 audit found
+  to differ (minimum mass 785 kg, new-plank tolerance 0.2 mm; audit comparison f2_2024_iss4_1_vs_2025_iss3); it is
+  not provided in M1. "Heave spring" is not an independent element on this car (front torsion bars, rear springs,
+  KB vehicle-05): it maps to spring/torsion-bar rate plus packer/bump-rubber gap (docs/architecture.md lead-engineer
+  override 7). The setup catalogues are placeholders until the Dallara user manual is supplied. The F2 top speed of
+  335 km/h (KB vehicle-05) is deliberately not a pack envelope because it is the G3 validation target
+  (configs/provenance/circularity.yaml). Under the 2025 Issue 3 text all seven designated holes are wear-measurement
+  positions and the three 80 mm holes also support the reference plane (audit record plank_assembly/f2_2025_iss3;
+  only the 2024 Issue 4.1 text checked wear at the 50 mm holes alone). Floor-state thresholds are the reference value
+  plus or minus a positive margin, so the floor is attached at the reference attitude by construction (orchestrator
+  decision D7).
+
+mass_inertia:
+  - name: mass_min_with_driver_no_fuel
+    unit: kg
+    value: 788.0
+    kb_fact_ids: [vehicle-04]
+    regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 4.1 and Art. 2.7 [audit: validation/reports/audit_regs_results_dem.json#minimum_mass/f2_2025_iss3/min_mass_kg] [audit: validation/reports/audit_regs_results_dem.json#car_mass_definition/f2_2025_iss3]"
+    status: fixed_by_regulation
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "Car with the driver in complete racing apparel, without fuel; provisional until drivers are weighed (Art. 4.1 as audited). The status rests on the audit record: KB vehicle-04 itself is unchecked."
+  - name: mass_above_minimum_margin
+    unit: kg
+    prior: {kind: uniform, lower: 0.0, upper: 15.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Running mass above the legal minimum (ballast only at supplier-defined positions, Art. 4.2 as audited). No public data; deliberately wide."
+  - name: fuel_mass
+    unit: kg
+    prior: {kind: uniform, lower: 0.0, upper: 120.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "F2 fuel load and burn are not in the KB; fuel changes static ride height over a stint (KB vehicle-04 recommendation). Deliberately wide."
+  - name: unsprung_mass_front_corner
+    unit: kg
+    prior: {kind: uniform, lower: 15.0, upper: 30.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Typical single-seater range quoted without a source in KB vehicle-23 (F308 context); no F2 2024 value is public."
+  - name: unsprung_mass_rear_corner
+    unit: kg
+    prior: {kind: uniform, lower: 15.0, upper: 30.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Typical single-seater range quoted without a source in KB vehicle-23; no F2 2024 value is public."
+  - name: cg_height_above_ground_static
+    unit: m
+    prior: {kind: uniform, lower: 0.25, upper: 0.35}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Order-of-magnitude prior from a 2012-era F1 optimal-control model (CoG height 0.3 m, KB vehicle-17); a different car, so weakly identifiable and reported with sensitivity."
+  - name: static_front_axle_mass_fraction
+    unit: "1"
+    prior: {kind: uniform, lower: 0.38, upper: 0.48}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "No F2 axle-mass rule or published weight distribution in the KB (the F1 axle factors of KB vehicle-01 must not be copied across series)."
+  - name: pitch_inertia_sprung
+    unit: kg*m^2
+    prior: {kind: loguniform, lower: 800.0, upper: 2000.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wide range around the unsourced rule I_pitch ~ m (0.4-0.5 L)^2 quoted in KB vehicle-23, with m ~ 0.7 t and L = 3.135 m."
+  - name: roll_inertia_sprung
+    unit: kg*m^2
+    prior: {kind: loguniform, lower: 100.0, upper: 600.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "No public source for single-seater roll inertia; deliberately wide order-of-magnitude placeholder."
+
+geometry:
+  - name: wheelbase
+    unit: m
+    value: 3.135
+    kb_fact_ids: [vehicle-05]
+    status: official
+    provenance_class: official_spec
+    ground_condition: not_applicable
+    notes: "Official F2 car page (KB vehicle-05). Under ADR-0015 the nominal XR placement equals XF - wheelbase (assumption-tagged check in validation/reports/audit_packs.json), and the plank then ends at X_F = 2701 mm, behind the rear edge (X_F = 2620 mm) of the 80 mm hole centred at X_F = 2580 mm."
+  - name: track_front
+    unit: m
+    prior: {kind: uniform, lower: 1.40, upper: 1.70}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Track width is not on the official page (KB vehicle-05) and needs the Dallara user manual; the overall car width is 1.9 m."
+  - name: track_rear
+    unit: m
+    prior: {kind: uniform, lower: 1.40, upper: 1.70}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Track width is not on the official page (KB vehicle-05); pending the Dallara user manual."
+  - name: pitch_centre_height
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.15}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Height above ground of the pitch centre used in M_y = -m_s a_x (h_cg - h_pc) (docs/equations.md section 3); suspension geometry is not public."
+  - name: roll_centre_height_front
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.10}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Suspension geometry is not public; pending the Dallara user manual."
+  - name: roll_centre_height_rear
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.10}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Suspension geometry is not public; pending the Dallara user manual."
+  - name: static_ride_height_front_axle
+    unit: m
+    prior: {kind: uniform, lower: 0.010, upper: 0.035}
+    kb_fact_ids: [vehicle-23]
+    datum: reference_plane
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "No public F2 static ride heights (KB vehicle section open questions); the only public Dallara example is the F308 15/30 mm static-pitch calculation (KB vehicle-23), a different car."
+  - name: static_ride_height_rear_axle
+    unit: m
+    prior: {kind: uniform, lower: 0.020, upper: 0.070}
+    kb_fact_ids: [vehicle-23]
+    datum: reference_plane
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "No public F2 static ride heights; F308 example only (KB vehicle-23). Deliberately wide."
+  - name: floor_bodywork_positional_tolerance
+    unit: m
+    value: 0.005
+    kb_fact_ids: [vehicle-03]
+    regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.4.1 [audit: validation/reports/audit_regs_results_dem.json#bodywork_measurement_and_tolerance/f2_2025_iss3/positional_tolerance_mm]"
+    status: fixed_by_regulation
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "+/-5 mm bodywork tolerance: source of a car-to-car static ride-height offset of several mm that needs per-car calibration (KB vehicle-03)."
+  - name: legality_check_mass_per_side
+    unit: kg
+    value: 20.0
+    kb_fact_ids: [vehicle-03]
+    regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.4.2 [audit: validation/reports/audit_regs_results_dem.json#bodywork_measurement_and_tolerance/f2_2025_iss3/measurement_load_kg_each_side]"
+    status: fixed_by_regulation
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "Mass placed on each side of the underfloor when bodywork heights are checked (KB vehicle-03)."
+
+plank:
+  parameters:
+    - name: plank_thickness_new
+      unit: m
+      prior: {kind: uniform, lower: 0.0045, upper: 0.0055}
+      kb_fact_ids: [vehicle-03]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3/thickness_new_mm]"
+      status: fixed_by_regulation
+      provenance_class: regulation
+      ground_condition: not_applicable
+      notes: "5 +/- 0.5 mm when new; the uniform prior spans the tolerance band (KB vehicle-03). Do not copy the F1 10 mm plank."
+    - name: plank_thickness_min
+      unit: m
+      value: 0.004
+      kb_fact_ids: [vehicle-03]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3/thickness_min_after_wear_mm]"
+      status: fixed_by_regulation
+      provenance_class: regulation
+      ground_condition: not_applicable
+      notes: "Minimum after wear, to be respected at least in one position at the peripheries of the designated holes (Art. 3.2.2 as audited)."
+    - name: plank_front_edge_x_from_xf
+      unit: m
+      value: 0.480
+      kb_fact_ids: [vehicle-03]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3/forward_edge_x_f_mm]"
+      status: fixed_by_regulation
+      provenance_class: regulation
+      ground_condition: not_applicable
+      notes: "FIA X coordinate (rearward positive) of the plank forward edge, measured from XF."
+    - name: plank_rear_edge_x_from_xr
+      unit: m
+      value: -0.434
+      kb_fact_ids: [vehicle-03]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3/rear_edge_x_r_mm]"
+      status: fixed_by_regulation
+      provenance_class: regulation
+      ground_condition: not_applicable
+      notes: "FIA X coordinate of the plank rear edge, measured from XR (negative means ahead of the rear axle plane)."
+    - name: plank_contact_stiffness
+      unit: N/m
+      prior: {kind: loguniform, lower: 2.0e+5, upper: 5.0e+6}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "k_c of the one-sided plank contact (docs/equations.md section 3). No F2 value; the F1 front-plank load test implies about 1 kN/mm after a 1 mm dead band (KB vehicle-section verifier note, no fact id)."
+    - name: plank_contact_dead_band
+      unit: m
+      prior: {kind: uniform, lower: 0.0, upper: 0.002}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "delta_db of the plank contact law; no F2 value is public."
+    - name: plank_wear_coefficient
+      unit: 1/Pa
+      prior: {kind: loguniform, lower: 1.0e-14, upper: 1.0e-10}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "k_A/H_m in the per-hole wear law w_dot = k_A F_c v / (H_m A_i) (docs/equations.md section 3). No wear data for the plank material; four decades, pending calibration."
+  holes:
+    - hole_id: hole_80_xf1080_right
+      reference_plane_support: true
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 1.080, y_m: 0.090, z_m: 0.0}
+      longitudinal_position:
+        name: hole_80_xf1080_right_iso_x
+        unit: m
+        prior: {kind: normal, mu: -1.080, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 1080) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_80_xf1080_right
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.080
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+    - hole_id: hole_80_xf1080_left
+      reference_plane_support: true
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 1.080, y_m: -0.090, z_m: 0.0}
+      longitudinal_position:
+        name: hole_80_xf1080_left_iso_x
+        unit: m
+        prior: {kind: normal, mu: -1.080, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 1080) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_80_xf1080_left
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.080
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+    - hole_id: hole_80_xf2580_centre
+      reference_plane_support: true
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 2.580, y_m: 0.0, z_m: 0.0}
+      longitudinal_position:
+        name: hole_80_xf2580_centre_iso_x
+        unit: m
+        prior: {kind: normal, mu: -2.580, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 2580) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_80_xf2580_centre
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.080
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+    - hole_id: hole_50_xf630_centre
+      reference_plane_support: false
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 0.630, y_m: 0.0, z_m: 0.0}
+      longitudinal_position:
+        name: hole_50_xf630_centre_iso_x
+        unit: m
+        prior: {kind: normal, mu: -0.630, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 630) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_50_xf630_centre
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.050
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+    - hole_id: hole_50_xf1830_right
+      reference_plane_support: false
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 1.830, y_m: 0.100, z_m: 0.0}
+      longitudinal_position:
+        name: hole_50_xf1830_right_iso_x
+        unit: m
+        prior: {kind: normal, mu: -1.830, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 1830) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_50_xf1830_right
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.050
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+    - hole_id: hole_50_xf1830_left
+      reference_plane_support: false
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 1.830, y_m: -0.100, z_m: 0.0}
+      longitudinal_position:
+        name: hole_50_xf1830_left_iso_x
+        unit: m
+        prior: {kind: normal, mu: -1.830, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 1830) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_50_xf1830_left
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.050
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+    - hole_id: hole_50_xf2310_centre
+      reference_plane_support: false
+      wear_measurement: true
+      position: {x_datum: XF, x_m: 2.310, y_m: 0.0, z_m: 0.0}
+      longitudinal_position:
+        name: hole_50_xf2310_centre_iso_x
+        unit: m
+        prior: {kind: normal, mu: -2.310, sigma: 0.05}
+        kb_fact_ids: [vehicle-03]
+        regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 (hole centre at X_F = 2310) [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+        adr_refs: [ADR-0015]
+        station: hole_50_xf2310_centre
+        status: estimated
+        provenance_class: regulation
+        ground_condition: not_applicable
+        notes: "ISO x = xf_origin_x - X_F under the axle-datum assumption (ADR-0015); the +/-50 mm (1 sigma) placement prior is shared with every X_F coordinate of the pack."
+      diameter_m: 0.050
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.2.2 [audit: validation/reports/audit_regs_results_dem.json#plank_assembly/f2_2025_iss3]"
+      kb_fact_ids: [vehicle-03]
+
+suspension:
+  - name: front_packer_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.0e+5, upper: 5.0e+6}
+    kb_fact_ids: [vehicle-07]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p at the wheel beyond the packer/bump-rubber gap (docs/equations.md section 3); solid packers and bump rubbers only (KB vehicle-07). Rates need the Dallara user manual."
+  - name: rear_packer_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.0e+5, upper: 5.0e+6}
+    kb_fact_ids: [vehicle-07]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p at the wheel beyond the packer/bump-rubber gap; pending the Dallara user manual."
+  - name: front_packer_rate_progressive
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 2.0e+8}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p2 progressive term of the packer/bump-rubber law; no public data."
+  - name: rear_packer_rate_progressive
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 2.0e+8}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p2 progressive term of the packer/bump-rubber law; no public data."
+  - name: front_damper_bump_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 3.0e+4}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent low-speed bump damping of the 2-way adjustable front Koni dampers (KB vehicle-05); curves are not public."
+  - name: front_damper_rebound_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 3.0e+4}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent low-speed rebound damping (asymmetric curve with F_d v >= 0); curves are not public."
+  - name: front_damper_knee_velocity
+    unit: m/s
+    prior: {kind: uniform, lower: 0.02, upper: 0.15}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Knee of the piecewise-linear damper curve; no public data."
+  - name: front_damper_high_speed_slope_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.2, upper: 1.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "High-speed to low-speed slope ratio (monotone curve); no public data."
+  - name: rear_damper_bump_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 3.0e+4}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent low-speed bump damping of the 4-way adjustable rear Koni dampers (KB vehicle-05); curves are not public."
+  - name: rear_damper_rebound_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 3.0e+4}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent low-speed rebound damping; curves are not public."
+  - name: rear_damper_knee_velocity
+    unit: m/s
+    prior: {kind: uniform, lower: 0.02, upper: 0.15}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Knee of the piecewise-linear damper curve; no public data."
+  - name: rear_damper_high_speed_slope_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.2, upper: 1.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "High-speed to low-speed slope ratio; no public data."
+
+tyres:
+  - name: tyre_vertical_stiffness_front
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.5e+5, upper: 4.0e+5}
+    kb_fact_ids: [vehicle-18, vehicle-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "k_t1 prior 150-400 kN/m (design prior, docs/planning/design_panel.md). No primary source for 18-inch F2 tyres (KB vehicle-18, unverifiable); the Oxford pre-2022 F1 tyre-squash law (about 250-285 N/mm, KB vehicle-section verifier note tied to vehicle-15) is only an anchor."
+  - name: tyre_vertical_stiffness_rear
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.5e+5, upper: 4.0e+5}
+    kb_fact_ids: [vehicle-18, vehicle-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "k_t1 prior 150-400 kN/m; same basis as the front (KB vehicle-18 unverifiable, vehicle-15 anchor)."
+  - name: tyre_vertical_stiffness_quadratic_front
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e+7}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_t2 of F_t = k_t1 d + k_t2 d^2 (docs/equations.md section 3); no public data."
+  - name: tyre_vertical_stiffness_quadratic_rear
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e+7}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_t2 of the tyre law; no public data."
+  - name: tyre_unloaded_radius_front
+    unit: m
+    prior: {kind: uniform, lower: 0.30, upper: 0.37}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "R0 of the 18-inch front tyre (18x12 in rim, KB vehicle-05); the tyre diameter is not in the KB."
+  - name: tyre_unloaded_radius_rear
+    unit: m
+    prior: {kind: uniform, lower: 0.30, upper: 0.37}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "R0 of the 18-inch rear tyre (18x13.7 in rim, KB vehicle-05); the tyre diameter is not in the KB."
+  - name: tyre_growth_coefficient_front
+    unit: s^2/m
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e-6}
+    kb_fact_ids: [vehicle-18]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_g in R = R0 + c_g v^2: 0 to 6.9 mm of growth at 83.3 m/s, covering the few-mm growth that KB vehicle-18 (unverifiable) flags as ride-height relevant."
+  - name: tyre_growth_coefficient_rear
+    unit: s^2/m
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e-6}
+    kb_fact_ids: [vehicle-18]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_g for the rear tyre; same basis as the front."
+
+aero_maps:
+  - name: cz_a_reference
+    unit: m^2
+    prior: {kind: loguniform, lower: 1.5, upper: 4.5}
+    kb_fact_ids: [vehicle-17, vehicle-20]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Total downforce coefficient times area at the reference attitude. No published F2 2024 downforce (KB vehicle-20); the 2012-era F1 value 4.5 m^2 (KB vehicle-17) is an upper-end anchor only."
+  - name: aero_balance_front_reference
+    unit: "1"
+    prior: {kind: uniform, lower: 0.35, upper: 0.50}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Front share of downforce at the reference attitude; used as a calibration prior only (docs/architecture.md section 5 item 3). No F2 data."
+  - name: cx_a_reference
+    unit: m^2
+    prior: {kind: uniform, lower: 0.8, upper: 1.6}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Drag coefficient times area C_xA0; no F2 data."
+  - name: drag_induced_factor
+    unit: 1/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 0.1}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_i in C_xA = C_xA0 + k_i C_zA^2 (docs/equations.md section 4); no F2 data."
+  - name: front_wing_downforce_share
+    unit: "1"
+    prior: {kind: uniform, lower: 0.20, upper: 0.35}
+    kb_fact_ids: [hysteresis-07]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "Generic open-wheel front-wing share of 25-30 % (KB hysteresis-07, unchecked), widened; not F2 data."
+  - name: front_wing_peak_ground_clearance_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.08, upper: 0.112}
+    kb_fact_ids: [hysteresis-07, aero-05]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "h/c of peak front-wing downforce, 0.08 (free transition) to 0.112 (fixed transition) for a single-element wing over a moving ground (KB hysteresis-07 unchecked, aero-05 low confidence)."
+  - name: front_wing_chord
+    unit: m
+    prior: {kind: uniform, lower: 0.20, upper: 0.50}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Reference chord c of the front wing for Phi(h/c); geometry is not public."
+
+floor_geometry:
+  - name: floor_reference_length
+    unit: m
+    prior: {kind: uniform, lower: 0.5, upper: 1.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "L_f in convective time L_f/U (docs/equations.md section 0: prior 0.5-1.5 m). No KB source, so deliberately wide."
+  - name: floor_planform_length
+    unit: m
+    prior: {kind: uniform, lower: 2.4, upper: 3.4}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Underfloor length for the squeeze added mass; F2 floor geometry is not public (KB vehicle-20). Under the axle-datum assumption the plank alone spans 2.221 m (M1 audit inference)."
+  - name: floor_planform_width
+    unit: m
+    prior: {kind: uniform, lower: 0.9, upper: 1.6}
+    kb_fact_ids: [vehicle-05]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Underfloor width for the squeeze added mass; bounded by the 1.9 m car width (KB vehicle-05)."
+  - name: tunnel_throat_width
+    unit: m
+    prior: {kind: uniform, lower: 0.2, upper: 0.6}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Width w of each Venturi tunnel at the throat (docs/equations.md section 4); tunnel geometry is not public (KB vehicle-20)."
+  - name: tunnel_area_ratio_reference
+    unit: "1"
+    prior: {kind: uniform, lower: 1.5, upper: 8.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Exit-to-throat area ratio A_e/A_t at the reference attitude; tunnel geometry is not public."
+  - name: throat_loss_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 0.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "K_t of the throat-speed quadratic (closure, not a law); no data."
+  - name: upstream_loss_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 0.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "K of the upstream pressure closure; no data."
+  - name: diffuser_efficiency_attached
+    unit: "1"
+    prior: {kind: uniform, lower: 0.5, upper: 0.95}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "eta_D on the attached branch (closure); the separated branch is parameterized through floor_stall_loss_fraction so that F_S <= F_A holds by construction."
+  - name: base_pressure_coefficient_attached
+    unit: "1"
+    prior: {kind: uniform, lower: -0.5, upper: 0.2}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "C_pb at the tunnel exit on the attached branch (closure); no data."
+  - name: floor_downforce_share
+    unit: "1"
+    prior: {kind: uniform, lower: 0.3, upper: 0.7}
+    kb_fact_ids: [src-aero-14, hysteresis-07]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "Floor share of total downforce: about 60 % in F1 (KB src-aero-14, low confidence, web dictionary) and a diffuser share up to about one third on generic cars (KB hysteresis-07, unchecked). Not verified for F2."
+  - name: floor_stall_loss_fraction
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 0.5}
+    kb_fact_ids: [aero-20]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "Fraction of floor downforce lost in a full stall. KB aero-20 recommends a loss prior (10-40 %) instead of a constant; zero is allowed because F2 floors may not stall. Whole-car loss = share x fraction reaches 0.35, so its tail contains the problem-statement 30 %, which lives only in configs/scenarios/stall_16_22mm.yaml."
+  - name: squeeze_added_mass_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.5, upper: 1.3}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "c_ma of the torsion-analogy squeeze added mass covering edge sealing and leakage (docs/equations.md section 3); design prior without a KB source."
+  - name: squeeze_added_mass_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.01, upper: 0.1}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Pi_m = m_a/m_s design prior (docs/equations.md section 3); used for sensitivity reporting, no KB source."
+
+hysteresis_priors:
+  - name: stall_threshold_gap_margin
+    unit: m
+    prior: {kind: uniform, lower: 0.0005, upper: 0.030}
+    kb_fact_ids: [aero-20, src-aero-23]
+    station: front_axle
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "m_h > 0 in the gap-coordinate stall threshold h_s0 = static_ride_height_front_axle - m_h, a height with datum reference_plane at station front_axle: zeta = -h_hat is read at the front-axle ride height and zeta_s0 = -h_s0 (docs/equations.md section 5). The floor is attached at the reference attitude (static ride heights, zero roll, Re0) by construction because the rake, roll and Reynolds shifts are measured from that attitude (orchestrator decision D7). No source gives millimetre stall heights or margins for any car (KB aero-20, src-aero-23). Deliberately wide; h_s0 may lie below the plank-contact height, which describes a floor that cannot stall within reach. Canonical-body loop limits must not enter here without a transfer ADR (ADR-0007). Prior probabilities of a stalled or in-band reference attitude are reported in validation/reports/audit_packs.json."
+  - name: stall_threshold_area_ratio_margin
+    unit: "1"
+    prior: {kind: uniform, lower: 0.5, upper: 4.0}
+    kb_fact_ids: [src-aero-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "m_AR > 0 in the area-ratio stall threshold zeta_s0 = tunnel_area_ratio_reference + m_AR, so the tunnels are attached at the reference attitude by construction (orchestrator decision D7). Anchor: area ratios below 6 were 'relatively safe' and Toet recommends at most 5, a design margin of order one (KB src-aero-15, unchecked; ground condition not stated), widened in both directions. F2 tunnel geometry is not public, so area-ratio thresholds are not claimed in mm (ADR-0006)."
+  - name: loop_width_gap
+    unit: m
+    prior:
+      kind: spike_and_slab
+      pi0: 0.5
+      spike_value: 0.0
+      slab: {kind: loguniform, lower: 1.0e-4, upper: 3.0e-2}
+    kb_fact_ids: [aero-20, vehicle-20, src-aero-16]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Delta for the gap coordinate: Delta = 0 and Delta > 0 are nested classes (docs/equations.md section 5). pi0 = 0.5 is agnostic; the F2 floor was designed not to be overdriven (KB vehicle-20) and floor details change loop width (KB src-aero-16). The slab range has no millimetre source (KB aero-20). The held-out diffuser-angle evidence is validation only and is not used here."
+  - name: loop_width_area_ratio
+    unit: "1"
+    prior:
+      kind: spike_and_slab
+      pi0: 0.5
+      spike_value: 0.0
+      slab: {kind: loguniform, lower: 0.05, upper: 3.0}
+    kb_fact_ids: [aero-20, vehicle-20]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Delta for the area-ratio coordinate; nested-class spike at zero (docs/equations.md section 5). Slab range has no F2 source."
+  - name: rake_shift_gap
+    unit: m/rad
+    prior: {kind: normal, mu: 0.2563, sigma: 0.2}
+    kb_fact_ids: [src-aero-07]
+    status: estimated
+    provenance_class: wind_tunnel_fixed_ground
+    ground_condition: fixed
+    notes: "beta_theta for the gap coordinate in zeta units: zeta_s = zeta_s0 + beta_theta theta_rake, with theta_rake the pitch change from the reference attitude (nose-down positive). In height terms h_s = h_s0 - beta_theta theta_rake, so beta_theta > 0 lowers the stall height (rake delays stall), as in tunnel tests (KB src-aero-07, fixed-ground provenance). Prior P(beta_theta < 0) = 0.10 with mu = 1.2816 sigma (docs/equations.md section 5). Soft sign prior only; the posterior P(beta_theta > 0) is reported, not gated (ADR-0006). Scale deliberately wide."
+  - name: rake_shift_area_ratio
+    unit: 1/rad
+    prior: {kind: normal, mu: 12.816, sigma: 10.0}
+    kb_fact_ids: [src-aero-07]
+    status: estimated
+    provenance_class: wind_tunnel_fixed_ground
+    ground_condition: fixed
+    notes: "beta_theta for the area-ratio coordinate: zeta_s = zeta_s0 + beta_theta theta_rake with theta_rake measured from the reference attitude, so beta_theta > 0 raises the critical area ratio (rake delays stall; KB src-aero-07, fixed ground). Prior P(beta_theta < 0) = 0.10. Scale deliberately wide."
+  - name: roll_shift_gap
+    unit: m/rad
+    prior: {kind: truncated_normal, mu: 0.0, sigma: 0.3, lower: 0.0}
+    kb_fact_ids: [src-aero-04, src-aero-17]
+    status: estimated
+    provenance_class: cfd_moving_ground
+    ground_condition: moving
+    notes: "beta_phi >= 0 for the gap coordinate in zeta units: zeta_s = zeta_s0 - beta_phi |phi|, so in height terms h_s = h_s0 + beta_phi |phi| and roll raises the stall height (stall comes earlier). One edge vortex bursts depending on roll (KB src-aero-04), and a 2 deg roll loses downforce with moving ground but not with stationary ground (KB src-aero-17)."
+  - name: roll_shift_area_ratio
+    unit: 1/rad
+    prior: {kind: truncated_normal, mu: 0.0, sigma: 15.0, lower: 0.0}
+    kb_fact_ids: [src-aero-04, src-aero-17]
+    status: estimated
+    provenance_class: cfd_moving_ground
+    ground_condition: moving
+    notes: "beta_phi >= 0 for the area-ratio coordinate: zeta_s = zeta_s0 - beta_phi |phi|, so roll lowers the critical area ratio and stall comes earlier (KB src-aero-04, src-aero-17)."
+  - name: reynolds_shift_gap
+    unit: m
+    prior: {kind: normal, mu: 0.0, sigma: 0.001}
+    kb_fact_ids: [src-aero-09]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "beta_Re per unit ln(Re/Re0) for the gap coordinate in zeta units; in height terms h_s = h_s0 - beta_Re ln(Re/Re0), zero at the reference Re0. Reynolds effects on critical height were small in moving-ground tests (KB src-aero-09, unverifiable)."
+  - name: reynolds_shift_area_ratio
+    unit: "1"
+    prior: {kind: normal, mu: 0.0, sigma: 0.1}
+    kb_fact_ids: [src-aero-09]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "beta_Re per unit ln(Re/Re0) for the area-ratio coordinate, zero at the reference Re0 (KB src-aero-09, unverifiable)."
+  - name: switching_hazard_rate_coefficient
+    unit: "1"
+    prior: {kind: loguniform, lower: 0.1, upper: 10.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "c_sw in lambda_sw = c_sw U/L_f of the threshold switching hazard (docs/equations.md section 5); no data."
+  - name: switching_width_gap
+    unit: m
+    prior: {kind: loguniform, lower: 1.0e-4, upper: 5.0e-3}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "w_s of the smooth switching function for the gap coordinate; no data."
+  - name: switching_width_area_ratio
+    unit: "1"
+    prior: {kind: loguniform, lower: 0.01, upper: 0.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "w_s of the smooth switching function for the area-ratio coordinate; no data."
+  - name: intrinsic_hazard_c0
+    unit: "1"
+    prior: {kind: loguniform, lower: 1.0e-4, upper: 0.1}
+    kb_fact_ids: [hysteresis-05, src-aero-10]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "c0 in lambda_0 = c0 kappa_env U/L_f, logU(1e-4, 0.1) per convective time (docs/equations.md section 5; ADR-0004): quasi-static moving-ground sweeps held the upper branch across a band traversal (KB hysteresis-05) and published loops are quasi-static (KB src-aero-10). Bounds only; no loop limits are transferred."
+  - name: environment_hazard_multiplier
+    unit: "1"
+    prior: {kind: loguniform, lower: 1.0, upper: 100.0}
+    kb_fact_ids: [hysteresis-05]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: moving
+    notes: "kappa_env ~ logU(1, 100) for track disturbance (docs/equations.md section 5): disturbances drop the upper branch inside the band (KB hysteresis-05)."
+  - name: lag_constant_separation
+    unit: "1"
+    prior: {kind: truncated_normal, mu: 4.24, sigma: 2.0, lower: 1.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-02, hysteresis-04]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_sep in tau_sep = c_sep L_f/U, c in [1, 8] centred on the Goman-Khrabrov constant 4.24 convective times (KB hysteresis-02; Oye T_f0 about 6, KB hysteresis-04). Transfer from pitching airfoils to floors is unvalidated (KB hysteresis verifier note). tau_att >= tau_sep is imposed by construction: c_sep and c_att are the order statistics (min, max) of two independent draws, which is exactly this product prior conditioned on c_att >= c_sep."
+  - name: lag_constant_attachment
+    unit: "1"
+    prior: {kind: truncated_normal, mu: 4.24, sigma: 2.0, lower: 1.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-02, hysteresis-04]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_att in tau_att = c_att L_f/U; same basis and ordering construction as lag_constant_separation."
+  - name: rate_term_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-01, hysteresis-02]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "c_tau2 in tau_2 = c_tau2 L_f/U of the rate term zeta = AR - tau_2 dAR/dt (docs/equations.md section 5). Goman-Khrabrov stall delays exist for airfoils only (KB hysteresis-01, hysteresis-02); no floor value."
+
+envelopes:
+  - name: longitudinal_deceleration_hard_bound
+    unit: m/s^2
+    value: 58.8399
+    kb_fact_ids: [telemetry-10]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "6 g physical hard bound on derived braking deceleration: public F1 data peaks at about 4.0-4.4 g and KB telemetry-10 suggests bounding at about 6 g; conservative for F2."
+  - name: tyre_friction_peak_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 1.2, upper: 2.0}
+    kb_fact_ids: [vehicle-17]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "mu_max in the hard bound |a_y| <= mu_max (g + F_z,max/m) (docs/equations.md section 1). Only 2012-era F1 tyre peak friction 1.40-1.80 is in the KB (KB vehicle-17)."
+
+setup_space:
+  levers:
+    - name: front_torsion_bar
+      kind: torsion_bar
+      axle: front
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: front_torsion_bars}
+      baseline: tb_placeholder_medium
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Front torsion bars (KB vehicle-05) from the supplier catalogue only (Art. 10.3). Together with the packer gap this is the 'heave spring' axis (lead-engineer override 7). Catalogue pending the Dallara user manual."
+    - name: rear_spring
+      kind: spring
+      axle: rear
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: rear_springs}
+      baseline: spring_placeholder_medium
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Rear springs (KB vehicle-05) from the supplier catalogue only; part of the 'heave spring' axis. Catalogue pending the Dallara user manual."
+    - name: front_packer_gap
+      kind: packer_gap
+      axle: front
+      unit: m
+      domain: {kind: continuous, lower: 0.0, upper: 0.020, step: 0.0005}
+      baseline: 0.008
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Wheel-travel gap to solid packers or bump rubbers (no Belleville washers or extra coil springs); the second half of the 'heave spring' axis. Range and step are placeholders."
+    - name: rear_packer_gap
+      kind: packer_gap
+      axle: rear
+      unit: m
+      domain: {kind: continuous, lower: 0.0, upper: 0.020, step: 0.0005}
+      baseline: 0.008
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Wheel-travel gap to solid packers or bump rubbers; range and step are placeholders."
+    - name: front_bump_rubber
+      kind: bump_rubber
+      axle: front
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: front_bump_rubbers}
+      baseline: br_placeholder_soft
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Bump rubber on the damper shaft; catalogue pending the Dallara user manual."
+    - name: rear_bump_rubber
+      kind: bump_rubber
+      axle: rear
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: rear_bump_rubbers}
+      baseline: br_placeholder_soft
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Bump rubber on the damper shaft; catalogue pending the Dallara user manual."
+    - name: front_damper_bump_clicks
+      kind: damper_clicks
+      axle: front
+      unit: "1"
+      domain: {kind: integer, lower: 0, upper: 20}
+      baseline: 10
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Front dampers are 2-way adjustable (KB vehicle-05); adjustment is free within the supplied range (Art. 10.3). Click count is a placeholder."
+    - name: front_damper_rebound_clicks
+      kind: damper_clicks
+      axle: front
+      unit: "1"
+      domain: {kind: integer, lower: 0, upper: 20}
+      baseline: 10
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Second adjustment of the 2-way front dampers (KB vehicle-05); click count is a placeholder."
+    - name: rear_damper_bump_low_speed_clicks
+      kind: damper_clicks
+      axle: rear
+      unit: "1"
+      domain: {kind: integer, lower: 0, upper: 20}
+      baseline: 10
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Rear dampers are 4-way adjustable (KB vehicle-05); the split into low/high-speed bump/rebound is assumed and the click count is a placeholder."
+    - name: rear_damper_bump_high_speed_clicks
+      kind: damper_clicks
+      axle: rear
+      unit: "1"
+      domain: {kind: integer, lower: 0, upper: 20}
+      baseline: 10
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Rear 4-way damper adjustment (assumed high-speed bump); placeholder range."
+    - name: rear_damper_rebound_low_speed_clicks
+      kind: damper_clicks
+      axle: rear
+      unit: "1"
+      domain: {kind: integer, lower: 0, upper: 20}
+      baseline: 10
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Rear 4-way damper adjustment (assumed low-speed rebound); placeholder range."
+    - name: rear_damper_rebound_high_speed_clicks
+      kind: damper_clicks
+      axle: rear
+      unit: "1"
+      domain: {kind: integer, lower: 0, upper: 20}
+      baseline: 10
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Rear 4-way damper adjustment (assumed high-speed rebound); placeholder range."
+    - name: front_damper_valve
+      kind: damper_valve
+      axle: front
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: front_damper_valves}
+      baseline: valve_placeholder_a
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Damper valves only from the user-manual range; sub-components cannot be modified (Art. 10.3)."
+    - name: rear_damper_valve
+      kind: damper_valve
+      axle: rear
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: rear_damper_valves}
+      baseline: valve_placeholder_a
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Damper valves only from the user-manual range (Art. 10.3)."
+    - name: front_anti_roll_bar
+      kind: anti_roll_bar
+      axle: front
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: front_anti_roll_bars}
+      baseline: arb_placeholder_medium
+      kb_fact_ids: [vehicle-05, vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Adjustable front anti-roll bar (official page, KB vehicle-05); the TR text does not name anti-roll bars (M1 audit), so legality rests on supplier adjustment margins (Art. 10.3). Settings are placeholders."
+    - name: rear_anti_roll_bar
+      kind: anti_roll_bar
+      axle: rear
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: rear_anti_roll_bars}
+      baseline: arb_placeholder_medium
+      kb_fact_ids: [vehicle-05, vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Adjustable rear anti-roll bar (KB vehicle-05); settings are placeholders."
+    - name: front_wing_configuration
+      kind: wing_configuration
+      axle: front
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: front_wing_configurations}
+      baseline: fw_placeholder_medium
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.3.2 [audit: validation/reports/audit_regs_results_dem.json#wing_configurations/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Front wing configurations only from the user manual (Art. 3.3.2); entries are placeholders."
+    - name: rear_wing_configuration
+      kind: wing_configuration
+      axle: rear
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: rear_wing_configurations}
+      baseline: rw_placeholder_medium
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.3.2 [audit: validation/reports/audit_regs_results_dem.json#wing_configurations/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Rear wing configurations only from the user manual; the high-downforce rear wing is banned in races except Monaco (Art. 3.3.2 as audited), so the optimizer must check the event. Entries are placeholders."
+    - name: front_tyre_pressure
+      kind: tyre_pressure
+      axle: front
+      unit: Pa
+      domain: {kind: continuous, lower: 1.20e+5, upper: 1.80e+5, step: 500.0}
+      baseline: 1.40e+5
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.4.3 [audit: validation/reports/audit_regs_results_dem.json#tyre_pressure_and_camber/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Cold gauge pressure. The minimum is event-specific, set by the tyre supplier's technical preview, and no number is in the TR or the KB (M1 audit): the lower bound is a placeholder that the legality check must replace with the event minimum."
+    - name: rear_tyre_pressure
+      kind: tyre_pressure
+      axle: rear
+      unit: Pa
+      domain: {kind: continuous, lower: 1.20e+5, upper: 1.80e+5, step: 500.0}
+      baseline: 1.40e+5
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.4.3 [audit: validation/reports/audit_regs_results_dem.json#tyre_pressure_and_camber/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Cold gauge pressure at or above the event minimum from the tyre supplier's preview; bounds are placeholders."
+    - name: front_camber_spacer
+      kind: camber_spacer
+      axle: front
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: front_camber_spacers}
+      baseline: spacer_placeholder_1
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 and Art. 10.4.3 [audit: validation/reports/audit_regs_results_dem.json#tyre_pressure_and_camber/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Camber only through supplier spacers and within the tyre supplier's limits (Art. 10.3); spacer effects are placeholders."
+    - name: rear_camber_spacer
+      kind: camber_spacer
+      axle: rear
+      unit: "1"
+      domain: {kind: catalogue, catalogue_id: rear_camber_spacers}
+      baseline: spacer_placeholder_1
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 and Art. 10.4.3 [audit: validation/reports/audit_regs_results_dem.json#tyre_pressure_and_camber/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Camber only through supplier spacers within tyre-supplier limits; spacer effects are placeholders."
+    - name: front_static_ride_height
+      kind: ride_height
+      axle: front
+      unit: m
+      domain: {kind: continuous, lower: 0.010, upper: 0.035, step: 0.0005}
+      baseline: 0.020
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Static front-axle ride height at the reference plane (datum reference_plane), set within the supplier adjustment margins (Art. 10.3); range matches the static_ride_height_front_axle placeholder prior."
+    - name: rear_static_ride_height
+      kind: ride_height
+      axle: rear
+      unit: m
+      domain: {kind: continuous, lower: 0.020, upper: 0.070, step: 0.0005}
+      baseline: 0.040
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3 [audit: validation/reports/audit_regs_results_dem.json#suspension_setup_freedoms/f2_2025_iss3]"
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Static rear-axle ride height at the reference plane (datum reference_plane); range matches the static_ride_height_rear_axle placeholder prior."
+  catalogues:
+    - catalogue_id: front_torsion_bars
+      lever_kind: torsion_bar
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic entries, not Dallara parts. Replace with the supplier catalogue from the Dallara F2 2024 user manual."
+      entries:
+        - entry_id: tb_placeholder_soft
+          label: "placeholder soft torsion bar"
+          properties:
+            - {name: wheel_rate, unit: N/m, value: 1.0e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic wheel rate; not a Dallara part."}
+        - entry_id: tb_placeholder_medium
+          label: "placeholder medium torsion bar"
+          properties:
+            - {name: wheel_rate, unit: N/m, value: 1.4e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic wheel rate; not a Dallara part."}
+        - entry_id: tb_placeholder_stiff
+          label: "placeholder stiff torsion bar"
+          properties:
+            - {name: wheel_rate, unit: N/m, value: 1.8e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic wheel rate; not a Dallara part."}
+    - catalogue_id: rear_springs
+      lever_kind: spring
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07, vehicle-05]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic entries, not Dallara parts."
+      entries:
+        - entry_id: spring_placeholder_soft
+          label: "placeholder soft rear spring"
+          properties:
+            - {name: wheel_rate, unit: N/m, value: 0.8e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic wheel rate; not a Dallara part."}
+        - entry_id: spring_placeholder_medium
+          label: "placeholder medium rear spring"
+          properties:
+            - {name: wheel_rate, unit: N/m, value: 1.1e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic wheel rate; not a Dallara part."}
+        - entry_id: spring_placeholder_stiff
+          label: "placeholder stiff rear spring"
+          properties:
+            - {name: wheel_rate, unit: N/m, value: 1.4e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic wheel rate; not a Dallara part."}
+    - catalogue_id: front_bump_rubbers
+      lever_kind: bump_rubber
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic entries, not Dallara parts."
+      entries:
+        - entry_id: br_placeholder_soft
+          properties:
+            - {name: rate_linear, unit: N/m, value: 5.0e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p; not a Dallara part."}
+            - {name: rate_progressive, unit: N/m^2, value: 2.0e+7, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p2; not a Dallara part."}
+        - entry_id: br_placeholder_hard
+          properties:
+            - {name: rate_linear, unit: N/m, value: 1.5e+6, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p; not a Dallara part."}
+            - {name: rate_progressive, unit: N/m^2, value: 6.0e+7, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p2; not a Dallara part."}
+    - catalogue_id: rear_bump_rubbers
+      lever_kind: bump_rubber
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic entries, not Dallara parts."
+      entries:
+        - entry_id: br_placeholder_soft
+          properties:
+            - {name: rate_linear, unit: N/m, value: 5.0e+5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p; not a Dallara part."}
+            - {name: rate_progressive, unit: N/m^2, value: 2.0e+7, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p2; not a Dallara part."}
+        - entry_id: br_placeholder_hard
+          properties:
+            - {name: rate_linear, unit: N/m, value: 1.5e+6, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p; not a Dallara part."}
+            - {name: rate_progressive, unit: N/m^2, value: 6.0e+7, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic k_p2; not a Dallara part."}
+    - catalogue_id: front_damper_valves
+      lever_kind: damper_valve
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic valve options, not Koni/Dallara parts."
+      entries:
+        - entry_id: valve_placeholder_a
+          properties:
+            - {name: high_speed_slope_ratio, unit: "1", value: 0.4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic valve characteristic."}
+        - entry_id: valve_placeholder_b
+          properties:
+            - {name: high_speed_slope_ratio, unit: "1", value: 0.7, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic valve characteristic."}
+    - catalogue_id: rear_damper_valves
+      lever_kind: damper_valve
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic valve options, not Koni/Dallara parts."
+      entries:
+        - entry_id: valve_placeholder_a
+          properties:
+            - {name: high_speed_slope_ratio, unit: "1", value: 0.4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic valve characteristic."}
+        - entry_id: valve_placeholder_b
+          properties:
+            - {name: high_speed_slope_ratio, unit: "1", value: 0.7, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic valve characteristic."}
+    - catalogue_id: front_anti_roll_bars
+      lever_kind: anti_roll_bar
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-05]
+      notes: "PLACEHOLDER CATALOGUE: synthetic blade settings, not Dallara parts."
+      entries:
+        - entry_id: arb_placeholder_soft
+          properties:
+            - {name: roll_stiffness, unit: N*m/rad, value: 1.0e+4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic roll stiffness at the axle."}
+        - entry_id: arb_placeholder_medium
+          properties:
+            - {name: roll_stiffness, unit: N*m/rad, value: 2.0e+4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic roll stiffness at the axle."}
+        - entry_id: arb_placeholder_stiff
+          properties:
+            - {name: roll_stiffness, unit: N*m/rad, value: 4.0e+4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic roll stiffness at the axle."}
+    - catalogue_id: rear_anti_roll_bars
+      lever_kind: anti_roll_bar
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-05]
+      notes: "PLACEHOLDER CATALOGUE: synthetic blade settings, not Dallara parts."
+      entries:
+        - entry_id: arb_placeholder_soft
+          properties:
+            - {name: roll_stiffness, unit: N*m/rad, value: 1.0e+4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic roll stiffness at the axle."}
+        - entry_id: arb_placeholder_medium
+          properties:
+            - {name: roll_stiffness, unit: N*m/rad, value: 2.0e+4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic roll stiffness at the axle."}
+        - entry_id: arb_placeholder_stiff
+          properties:
+            - {name: roll_stiffness, unit: N*m/rad, value: 4.0e+4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic roll stiffness at the axle."}
+    - catalogue_id: front_wing_configurations
+      lever_kind: wing_configuration
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.3.2"
+      notes: "PLACEHOLDER CATALOGUE: synthetic configurations; the real list is in the Dallara user manual."
+      entries:
+        - entry_id: fw_placeholder_low
+          properties:
+            - {name: cz_a_increment, unit: m^2, value: -0.2, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_zA relative to the reference."}
+            - {name: cx_a_increment, unit: m^2, value: -0.02, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_xA relative to the reference."}
+        - entry_id: fw_placeholder_medium
+          properties:
+            - {name: cz_a_increment, unit: m^2, value: 0.0, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic reference configuration."}
+            - {name: cx_a_increment, unit: m^2, value: 0.0, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic reference configuration."}
+        - entry_id: fw_placeholder_high
+          properties:
+            - {name: cz_a_increment, unit: m^2, value: 0.2, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_zA relative to the reference."}
+            - {name: cx_a_increment, unit: m^2, value: 0.03, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_xA relative to the reference."}
+    - catalogue_id: rear_wing_configurations
+      lever_kind: wing_configuration
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 3.3.2"
+      notes: "PLACEHOLDER CATALOGUE: synthetic configurations. rw_placeholder_hdf stands for the high-downforce wing, race-legal only at Monaco (Art. 3.3.2 as audited)."
+      entries:
+        - entry_id: rw_placeholder_low
+          properties:
+            - {name: cz_a_increment, unit: m^2, value: -0.4, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_zA relative to the reference."}
+            - {name: cx_a_increment, unit: m^2, value: -0.08, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_xA relative to the reference."}
+        - entry_id: rw_placeholder_medium
+          properties:
+            - {name: cz_a_increment, unit: m^2, value: 0.0, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic reference configuration."}
+            - {name: cx_a_increment, unit: m^2, value: 0.0, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic reference configuration."}
+        - entry_id: rw_placeholder_hdf
+          properties:
+            - {name: cz_a_increment, unit: m^2, value: 0.5, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_zA; race-legal only at Monaco."}
+            - {name: cx_a_increment, unit: m^2, value: 0.12, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic change of C_xA; race-legal only at Monaco."}
+    - catalogue_id: front_camber_spacers
+      lever_kind: camber_spacer
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic spacer effects; limits come from the tyre supplier."
+      entries:
+        - entry_id: spacer_placeholder_0
+          properties:
+            - {name: static_camber, unit: rad, value: -0.0349, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic static camber (about -2 deg)."}
+        - entry_id: spacer_placeholder_1
+          properties:
+            - {name: static_camber, unit: rad, value: -0.0524, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic static camber (about -3 deg)."}
+        - entry_id: spacer_placeholder_2
+          properties:
+            - {name: static_camber, unit: rad, value: -0.0698, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic static camber (about -4 deg)."}
+    - catalogue_id: rear_camber_spacers
+      lever_kind: camber_spacer
+      status: placeholder
+      provenance_class: placeholder
+      kb_fact_ids: [vehicle-07]
+      regulation_ref: "FIA F2 TR 2025 Iss.3 Art. 10.3"
+      notes: "PLACEHOLDER CATALOGUE: synthetic spacer effects; limits come from the tyre supplier."
+      entries:
+        - entry_id: spacer_placeholder_0
+          properties:
+            - {name: static_camber, unit: rad, value: -0.0175, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic static camber (about -1 deg)."}
+        - entry_id: spacer_placeholder_1
+          properties:
+            - {name: static_camber, unit: rad, value: -0.0262, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic static camber (about -1.5 deg)."}
+        - entry_id: spacer_placeholder_2
+          properties:
+            - {name: static_camber, unit: rad, value: -0.0349, status: placeholder, provenance_class: placeholder, ground_condition: not_applicable, notes: "Synthetic static camber (about -2 deg)."}

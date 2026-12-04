@@ -1,0 +1,60 @@
+# Problem-statement floor-stall what-if (instructions.md): stall at 16 mm, reattachment above about 22 mm, loss of
+# up to 30 % of total downforce. SCENARIO ONLY: these values are never pack constants, priors or validation evidence
+# (CLAUDE.md; configs/provenance/circularity.yaml item problem_statement_stall_values). The problem statement gives
+# no datum, so both readings are provided and every height states its datum explicitly.
+# Schema: adtfs.contracts.scenario.ScenarioConfig; checks: uv run python -m adtfs.core.packs audit
+contract_version: "1.1.0"
+scenario_id: stall_16_22mm
+kind: floor_stall_what_if
+title: "Problem-statement what-if: 16 mm stall, 22 mm reattachment, up to 30 % total downforce loss"
+version: "0.2.0"
+scenario_only: true
+source: >-
+  instructions.md, section 2 "The Core Problem": a floor that stalls at a ride height of 16 mm while compressing does
+  not cleanly reattach until the suspension extends past 22 mm, and a stall costs up to 30 % of total downforce when
+  the front or rear ride height drops below a critical threshold. No datum is stated.
+kb_fact_ids: [aero-20, src-aero-23, vehicle-02, vehicle-03, hysteresis-06]
+stall_coordinate: h_hat
+ride_height_locations: [front_axle, rear_axle]
+applies_to_packs: [f2_2024, f3_2025, f1_2022, f1_2023plus]
+variants:
+  - variant_id: reference_plane
+    datum: reference_plane
+    floor_stall_enabled: true
+    thresholds:
+      stall_onset: {value_m: 0.016, datum: reference_plane}
+      reattachment: {value_m: 0.022, datum: reference_plane}
+    downforce_loss_fraction_max: 0.30
+    loss_reference: total_downforce
+    hysteresis_class: relay_lag_hazard
+    loop_width_class: positive
+    notes: >-
+      Heights read as ride height of the reference plane (plank top), the internal datum. With a new plank the plank
+      bottom is then 11 mm and 17 mm above the road in F2/F3 (5 mm plank) and 6 mm and 12 mm in F1 (10 mm plank).
+  - variant_id: plank_bottom
+    datum: plank_bottom
+    floor_stall_enabled: true
+    thresholds:
+      stall_onset: {value_m: 0.016, datum: plank_bottom}
+      reattachment: {value_m: 0.022, datum: plank_bottom}
+    downforce_loss_fraction_max: 0.30
+    loss_reference: total_downforce
+    hysteresis_class: relay_lag_hazard
+    loop_width_class: positive
+    notes: >-
+      Heights read as clearance of the plank bottom. With a new plank this is 21 mm and 27 mm at the reference plane
+      in F2/F3 and 26 mm and 32 mm in F1; plank wear moves the conversion (c_pl = RH - t_pl(w), docs/equations.md
+      section 0).
+notes: >-
+  No accessible source supports millimetre stall or reattachment heights or a 30 % whole-car loss (KB aero-20,
+  src-aero-23). The two datum readings differ by one plank thickness, 5 mm new in F2/F3 (KB vehicle-03) and 10 mm in F1
+  (KB vehicle-02), which is comparable to the 6 mm loop width itself. The only quantified loop loses about a third of
+  an isolated diffuser bluff body's downforce, not a whole car's (KB hysteresis-06). The thresholds apply in the gap
+  coordinate at the front or rear axle ride height, as the problem statement words it. Every output computed with
+  this scenario carries its scenario id and variant, and F2/F3 results stay grade D (prior-predictive).
+  Imposed thresholds are not tied to the packs' static ride heights, so some static ride-height prior draws already
+  sit below the stall onset or inside the 16-22 mm band at the reference attitude (orchestrator decision D7; the
+  per-pack, per-variant and per-location prior probabilities are reported in validation/reports/audit_packs.json).
+  A run with this scenario either conditions the static ride-height prior on RH_static(location) > stall onset in
+  the variant datum and reports the rejected prior mass, or reports the stalled-at-rest fraction; it never lets
+  those draws count as stall events.

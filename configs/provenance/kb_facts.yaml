@@ -1,0 +1,661 @@
+# GENERATED FILE - do not edit by hand. Regenerate with: uv run python -m adtfs.core.packs write-kb-facts
+# Every knowledge-base fact cited by configs/vehicles, configs/scenarios and
+# configs/provenance/circularity.yaml, with verdict and confidence parsed from
+# docs/knowledge_base.md (whose SHA-256 is recorded below).
+# Schema: adtfs.contracts.registries.KBFactRegistry
+contract_version: 1.1.0
+registry_id: kb_facts
+knowledge_base: docs/knowledge_base.md
+knowledge_base_sha256: b903e01cfb690ca321e000bf11c25ba2e8281f22e6ab40848976e6805126bee9
+generated_by: uv run python -m adtfs.core.packs write-kb-facts
+facts:
+  aero-02:
+    verdict: confirmed
+    confidence: medium
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 580
+    source_url: https://arxiv.org/html/2001.11074v2
+    cited_by:
+    - circularity:canonical_loop_limits_not_in_vehicle_packs
+  aero-03:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 581
+    source_url: https://consensus.app/papers/details/566131f2be40568f809e175d9d9c3e75/?utm_source=claude_desktop
+    cited_by:
+    - circularity:held_out_angle_evidence_not_priors
+    - circularity:held_out_diffuser_angles
+  aero-05:
+    verdict: corrected
+    confidence: low
+    critical: false
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 583
+    source_url: https://consensus.app/papers/details/7e36e7f68a8c58468a23b23a67a240d4/?utm_source=claude_desktop
+    cited_by:
+    - circularity:front_wing_ground_effect_experiments
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  aero-06:
+    verdict: unverifiable
+    confidence: high
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 584
+    source_url: https://api.semanticscholar.org/graph/v1/paper/DOI:10.3390/en15186677?fields=title,authors,abstract,openAccessPdf,externalIds
+    cited_by:
+    - circularity:gadola_map_form_reference_point
+    - circularity:gadola_map_reference_pack_only
+    - pack:gp2_f2_2018_ref
+  aero-07:
+    verdict: unverifiable
+    confidence: high
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 585
+    source_url: https://api.semanticscholar.org/graph/v1/paper/DOI:10.3390/en15186677?fields=title,authors,abstract,openAccessPdf,externalIds
+    cited_by:
+    - circularity:gadola_map_form_reference_point
+    - circularity:gadola_map_reference_pack_only
+    - circularity:gadola_porpoising_and_setup_trends
+    - pack:gp2_f2_2018_ref
+  aero-08:
+    verdict: unverifiable
+    confidence: high
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 586
+    source_url: https://consensus.app/papers/details/2f44e9a7c1d45c84a467d069ba2fe019/?utm_source=claude_desktop
+    cited_by:
+    - circularity:gadola_map_form_reference_point
+    - circularity:gadola_map_reference_pack_only
+    - pack:gp2_f2_2018_ref
+  aero-09:
+    verdict: unverifiable
+    confidence: medium
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 587
+    source_url: https://api.semanticscholar.org/graph/v1/paper/DOI:10.3390/en15186677?fields=title,authors,abstract,openAccessPdf,externalIds
+    cited_by:
+    - circularity:gadola_map_reference_pack_only
+    - circularity:gadola_porpoising_and_setup_trends
+  aero-10:
+    verdict: confirmed
+    confidence: medium
+    critical: false
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 588
+    source_url: https://www.autosport.com/f1/news/porpoising-explained-by-the-architect-of-f1-2022s-technical-rules/10300633/
+    cited_by:
+    - circularity:symonds_2022_f1_frequencies
+    - circularity:symonds_frequencies_not_priors
+  aero-20:
+    verdict: confirmed
+    confidence: medium
+    critical: true
+    topic: aero
+    section: Quantitative ground-effect underfloor/diffuser aerodynamics and hysteresis
+    line: 598
+    source_url: https://consensus.app/papers/details/2f44e9a7c1d45c84a467d069ba2fe019/?utm_source=claude_desktop
+    cited_by:
+    - circularity:ground_effect_review_shares_and_loss
+    - circularity:problem_statement_stall_values
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+    - scenario:stall_16_22mm
+  groundtruth-12:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: groundtruth
+    section: Ride-height ground-truth and high-rate telemetry datasets
+    line: 323
+    source_url: https://arxiv.org/html/2407.16680v1
+    cited_by:
+    - circularity:acgym_f317_mnz_test_split
+    - circularity:acgym_not_in_vehicle_packs
+  groundtruth-13:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: groundtruth
+    section: Ride-height ground-truth and high-rate telemetry datasets
+    line: 324
+    source_url: https://huggingface.co/datasets/dasgringuen/assettoCorsaGym
+    cited_by:
+    - circularity:acgym_f317_mnz_test_split
+    - circularity:acgym_not_in_vehicle_packs
+  hysteresis-01:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: hysteresis
+    section: Hysteresis/memory formulations, SciML architectures and prior-art novelty scan
+    line: 736
+    source_url: https://arxiv.org/pdf/2110.08516
+    cited_by:
+    - circularity:goman_khrabrov_lag_constants
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  hysteresis-02:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: hysteresis
+    section: Hysteresis/memory formulations, SciML architectures and prior-art novelty scan
+    line: 737
+    source_url: https://arxiv.org/pdf/2110.08516
+    cited_by:
+    - circularity:goman_khrabrov_lag_constants
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+    - pack:gp2_f2_2018_ref
+  hysteresis-04:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: hysteresis
+    section: Hysteresis/memory formulations, SciML architectures and prior-art novelty scan
+    line: 739
+    source_url: https://openfast.readthedocs.io/en/main/source/user/aerodyn/theory_ua.html
+    cited_by:
+    - circularity:goman_khrabrov_lag_constants
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  hysteresis-05:
+    verdict: corrected
+    confidence: high
+    critical: true
+    topic: hysteresis
+    section: Hysteresis/memory formulations, SciML architectures and prior-art novelty scan
+    line: 740
+    source_url: https://www.f1-forecast.com/pdf/F1-Files/Ground%20Effect%20Aerodynamics%20of%20Race%20Cars.pdf
+    cited_by:
+    - circularity:canonical_loop_limits_not_in_vehicle_packs
+    - circularity:cfd_probe_17deg_acceptance
+    - circularity:southampton_17deg_loop_prior
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  hysteresis-06:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: hysteresis
+    section: Hysteresis/memory formulations, SciML architectures and prior-art novelty scan
+    line: 741
+    source_url: https://www.f1-forecast.com/pdf/F1-Files/Ground%20Effect%20Aerodynamics%20of%20Race%20Cars.pdf
+    cited_by:
+    - circularity:canonical_loop_limits_not_in_vehicle_packs
+    - circularity:held_out_diffuser_angles
+    - scenario:stall_16_22mm
+  hysteresis-07:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: hysteresis
+    section: Hysteresis/memory formulations, SciML architectures and prior-art novelty scan
+    line: 742
+    source_url: https://www.f1-forecast.com/pdf/F1-Files/Ground%20Effect%20Aerodynamics%20of%20Race%20Cars.pdf
+    cited_by:
+    - circularity:ground_effect_review_shares_and_loss
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-03:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1405
+    source_url: https://mdpi-res.com/d_attachment/designs/designs-05-00045/article_deploy/designs-05-00045.pdf
+    cited_by:
+    - circularity:canonical_loop_limits_not_in_vehicle_packs
+    - circularity:cfd_probe_17deg_acceptance
+    - circularity:southampton_17deg_loop_prior
+  src-aero-04:
+    verdict: corrected
+    confidence: high
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1406
+    source_url: https://www.racetechmag.com/2017/08/willem-toet-explains-motorsport-diffusers/
+    cited_by:
+    - circularity:toet_diffuser_design_rules
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-05:
+    verdict: unverifiable
+    confidence: high
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1407
+    source_url: https://api.openalex.org/works/doi:10.1115/1.4067506
+    cited_by:
+    - circularity:held_out_angle_evidence_not_priors
+    - circularity:held_out_diffuser_angles
+  src-aero-07:
+    verdict: corrected
+    confidence: high
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1409
+    source_url: https://api.openalex.org/works/doi:10.1115/1.4067506
+    cited_by:
+    - circularity:kekus_rake_trend
+    - circularity:rake_sign_posterior_report
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-09:
+    verdict: unverifiable
+    confidence: medium
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1411
+    source_url: https://www.racetechmag.com/2017/08/willem-toet-explains-motorsport-diffusers/
+    cited_by:
+    - circularity:reynolds_effect_on_critical_height
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-10:
+    verdict: unverifiable
+    confidence: high
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1412
+    source_url: https://api.openalex.org/works?filter=raw_author_name.search:Kekus
+    cited_by:
+    - circularity:kekus_rake_trend
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-14:
+    verdict: confirmed
+    confidence: low
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1416
+    source_url: https://mdpi-res.com/d_attachment/designs/designs-05-00045/article_deploy/designs-05-00045.pdf
+    cited_by:
+    - circularity:ground_effect_review_shares_and_loss
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-15:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1417
+    source_url: https://www.racetechmag.com/2017/08/willem-toet-explains-motorsport-diffusers/
+    cited_by:
+    - circularity:toet_diffuser_design_rules
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-16:
+    verdict: unverifiable
+    confidence: medium
+    critical: false
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1418
+    source_url: https://www.racetechmag.com/2017/08/willem-toet-explains-motorsport-diffusers/
+    cited_by:
+    - circularity:toet_diffuser_design_rules
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-17:
+    verdict: corrected
+    confidence: medium
+    critical: false
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1419
+    source_url: https://mdpi-res.com/d_attachment/applsci/applsci-16-00874/article_deploy/applsci-16-00874.pdf
+    cited_by:
+    - circularity:ma_2026_wheel_ground_attitude_cfd
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  src-aero-23:
+    verdict: confirmed
+    confidence: low
+    critical: true
+    topic: src-aero
+    section: 'Curated sources sweep A: ground-effect and diffuser aerodynamics'
+    line: 1425
+    source_url: https://mdpi-res.com/d_attachment/designs/designs-05-00045/article_deploy/designs-05-00045.pdf
+    cited_by:
+    - circularity:absence_of_millimetre_thresholds
+    - circularity:problem_statement_stall_values
+    - pack:f2_2024
+    - pack:f3_2025
+    - scenario:stall_16_22mm
+  telemetry-10:
+    verdict: confirmed
+    confidence: medium
+    critical: false
+    topic: telemetry
+    section: Public F1 telemetry reality (FastF1 / OpenF1)
+    line: 104
+    source_url: https://api.openf1.org/v1/car_data?driver_number=55&session_key=9161&date
+    cited_by:
+    - circularity:public_f1_braking_samples
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+    - pack:gp2_f2_2018_ref
+  track-21:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: track
+    section: Track geometry, kerbs and vertical excitation
+    line: 1032
+    source_url: https://www.formula1.com/en/latest/article/explained-why-hamilton-and-leclerc-were-disqualified-from-the-united-states.35mNgpUwUVjJiePtPjEWWQ
+    cited_by:
+    - circularity:f1_venue_cases
+  track-23:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: track
+    section: Track geometry, kerbs and vertical excitation
+    line: 1034
+    source_url: https://www.fia.com/news/fia-takes-steps-reduce-porpoising-interests-safety
+    cited_by:
+    - circularity:f1_venue_cases
+  vehicle-01:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 497
+    source_url: https://www.fia.com/system/files/documents/fia_2025_formula_1_technical_regulations_-_issue_02_-_2025-02-26.pdf
+    cited_by:
+    - circularity:f1_regulations_plank_mass_geometry
+    - pack:f1_2022
+    - pack:f1_2023plus
+  vehicle-02:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 498
+    source_url: https://www.fia.com/sites/default/files/fia_2023_formula_1_technical_regulations_-_issue_4_-_2022-12-07.pdf
+    cited_by:
+    - circularity:f1_regulations_plank_mass_geometry
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - scenario:stall_16_22mm
+  vehicle-03:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 499
+    source_url: https://api.fia.com/sites/default/files/documents/2025_fia_formula_2_technical_regulations_-_issue_3_-_2025.03.24.pdf
+    cited_by:
+    - circularity:fia_f2_f3_regulations_2025
+    - pack:f2_2024
+    - pack:f3_2025
+    - scenario:stall_16_22mm
+  vehicle-04:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 500
+    source_url: https://api.fia.com/sites/default/files/documents/2025_fia_formula_3_technical_regulations_-_issue_4b_-_2025.03.24.pdf
+    cited_by:
+    - circularity:fia_f2_f3_regulations_2025
+    - pack:f2_2024
+    - pack:f3_2025
+  vehicle-05:
+    verdict: confirmed
+    confidence: medium
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 501
+    source_url: https://www.fiaformula2.com/About/14LCsEEMG9yyx5DkhcN1J8/the-car-and-engine-f2
+    cited_by:
+    - circularity:f2_official_car_page_specification
+    - circularity:f2_top_speed_monza
+    - pack:f2_2024
+  vehicle-06:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 502
+    source_url: https://www.fiaformula3.com/en/latest/article/the-car-and-engine-f3.5tGE8Qr5FdTJJwaUN0YbWq
+    cited_by:
+    - circularity:f3_design_intent_low_ride_height_sensitivity
+    - circularity:f3_le_f2_comparison
+    - circularity:f3_official_car_page_envelopes
+    - pack:f3_2025
+    - scenario:null_floor
+  vehicle-07:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 503
+    source_url: https://api.fia.com/sites/default/files/documents/2025_fia_formula_2_technical_regulations_-_issue_3_-_2025.03.24.pdf
+    cited_by:
+    - circularity:fia_f2_f3_regulations_2025
+    - pack:f2_2024
+    - pack:f3_2025
+  vehicle-09:
+    verdict: confirmed
+    confidence: high
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 505
+    source_url: https://www.fia.com/sites/default/files/fia_2023_formula_1_technical_regulations_-_issue_4_-_2022-12-07.pdf
+    cited_by:
+    - circularity:f1_regulations_plank_mass_geometry
+  vehicle-10:
+    verdict: unchecked
+    confidence: high
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 506
+    source_url: https://www.fia.com/sites/default/files/fia_2023_formula_1_technical_regulations_-_issue_4_-_2022-12-07.pdf
+    cited_by:
+    - circularity:f1_regulations_plank_mass_geometry
+    - pack:f1_2022
+    - pack:f1_2023plus
+  vehicle-11:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 507
+    source_url: https://www.fia.com/sites/default/files/fia_2023_formula_1_technical_regulations_-_issue_7_-_2023-08-31.pdf
+    cited_by:
+    - circularity:f1_2022_to_2023_exposure_drop
+    - circularity:f1_2023_floor_regulation_change
+    - pack:f1_2022
+    - pack:f1_2023plus
+  vehicle-12:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 508
+    source_url: https://www.autosport.com/f1/news/the-complex-equation-behind-f1s-porpoising-clampdown/10331183/
+    cited_by:
+    - scenario:null_floor
+  vehicle-13:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 509
+    source_url: https://www.autosport.com/f1/news/porpoising-explained-by-the-architect-of-f1-2022s-technical-rules/10300633/
+    cited_by:
+    - circularity:symonds_2022_f1_frequencies
+    - circularity:symonds_frequencies_not_priors
+  vehicle-14:
+    verdict: corrected
+    confidence: low
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 510
+    source_url: https://www.autosport.com/f1/news/porpoising-explained-by-the-architect-of-f1-2022s-technical-rules/10300633/
+    cited_by:
+    - circularity:symonds_2022_f1_frequencies
+    - circularity:symonds_frequencies_not_priors
+  vehicle-15:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 511
+    source_url: https://ora.ox.ac.uk/objects/uuid:856dd2b0-3df9-4daa-a4f7-9462dc7cd2f8/files/m3fb7226495d64be875ddfdc868095771
+    cited_by:
+    - circularity:oxford_perantoni_f1_models
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+  vehicle-17:
+    verdict: confirmed
+    confidence: medium
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 513
+    source_url: https://ora.ox.ac.uk/objects/uuid:ce1a7106-0a2c-41af-8449-41541220809f/files/m776aa23411ad9d78c36f96620a0e0f0b
+    cited_by:
+    - circularity:oxford_perantoni_f1_models
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+    - pack:gp2_f2_2018_ref
+  vehicle-18:
+    verdict: unverifiable
+    confidence: low
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 514
+    source_url: https://theracingline.net/2018/race-car-tech/race-tech-explained/tyres-as-a-vertical-spring/
+    cited_by:
+    - circularity:tyre_and_setup_structure_literature
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+    - pack:gp2_f2_2018_ref
+  vehicle-20:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 516
+    source_url: https://www.motorsport.com/fia-f2/news/how-f1s-best-and-worst-traits-have-shaped-the-new-ground-effect-f2-car/10514341/
+    cited_by:
+    - circularity:f2_design_intent_floor_not_overdriven
+    - pack:f2_2024
+    - scenario:null_floor
+  vehicle-21:
+    verdict: confirmed
+    confidence: medium
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 517
+    source_url: https://www.raceteq.com/en/articles/2025/05/what-is-the-f1-f2-plank-assembly-skid-block
+    cited_by:
+    - circularity:plank_wear_disqualifications
+  vehicle-22:
+    verdict: confirmed
+    confidence: low
+    critical: false
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 518
+    source_url: https://www.fia.com/sites/default/files/formula_1_-_technical_regulations_-_2022_-_iss_8_-_2021-12-15.pdf
+    cited_by:
+    - circularity:f1_regulations_plank_mass_geometry
+    - pack:f1_2022
+    - pack:f1_2023plus
+  vehicle-23:
+    verdict: corrected
+    confidence: medium
+    critical: true
+    topic: vehicle
+    section: Vehicle, regulation and suspension parameters (F1 2022-2025, Dallara F2 2024, Dallara F3 2025)
+    line: 519
+    source_url: https://www.manualslib.com/manual/1243957/Dallara-F308.html?page=6
+    cited_by:
+    - circularity:tyre_and_setup_structure_literature
+    - pack:f1_2022
+    - pack:f1_2023plus
+    - pack:f2_2024
+    - pack:f3_2025
+    - pack:gp2_f2_2018_ref

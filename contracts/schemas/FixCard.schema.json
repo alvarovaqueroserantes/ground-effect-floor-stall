@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:FixCard",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "EvidenceGrade": {
+      "description": "Evidence grade carried by every output (``CLAUDE.md``; ``docs/architecture.md`` \"Executive summary\").\n\n- ``A``: laser ride-height channels are present (team laser sensors sample at ~770 Hz, KB ``groundtruth-23``).\n- ``B``: team logger channels such as damper pots, pushrod strain gauges and brake pressure; in F2 extra sensors\n  are logged only to the spec logger after approval (KB ``vehicle-08``).\n- ``C``: public ~3.7 Hz kinematics plus priors (KB ``telemetry-06``, ``telemetry-24``).\n- ``D``: F2/F3 prior-predictive only; no public F2/F3 telemetry exists (KB ``telemetry-22``, ``telemetry-23``).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "EvidenceGrade",
+      "type": "string"
+    },
+    "Legality": {
+      "description": "Legality of a setup setting: within a verified legal catalogue, within the placeholder catalogue used until the\nDallara user manuals arrive (``docs/architecture.md`` \"Honest limitations\"), or illegal.",
+      "enum": [
+        "legal",
+        "legal_placeholder_catalogue",
+        "illegal"
+      ],
+      "title": "Legality",
+      "type": "string"
+    },
+    "LeverSetting": {
+      "additionalProperties": false,
+      "description": "A setting of one lever: a number for continuous/integer levers or a catalogue entry id.",
+      "properties": {
+        "lever": {
+          "description": "Name of the lever in the pack's setup space.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Lever",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Numeric setting in the lever unit; mutually exclusive with ``entry_id``.",
+          "title": "Value"
+        },
+        "entry_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Catalogue entry id; mutually exclusive with ``value``.",
+          "title": "Entry Id"
+        }
+      },
+      "required": [
+        "lever"
+      ],
+      "title": "LeverSetting",
+      "type": "object"
+    },
+    "MonteCarloEstimate": {
+      "additionalProperties": false,
+      "description": "Monte Carlo posterior expectation with its Monte Carlo standard error, in the quantity's SI unit.",
+      "properties": {
+        "value": {
+          "description": "Monte Carlo estimate, in the unit of the quantity.",
+          "title": "Value",
+          "type": "number"
+        },
+        "mc_standard_error": {
+          "description": "Monte Carlo standard error of ``value`` (>= 0), in the unit of the quantity.",
+          "minimum": 0,
+          "title": "Mc Standard Error",
+          "type": "number"
+        },
+        "n_samples": {
+          "description": "Number of Monte Carlo (posterior) samples behind the estimate.",
+          "exclusiveMinimum": 0,
+          "title": "N Samples",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "mc_standard_error",
+        "n_samples"
+      ],
+      "title": "MonteCarloEstimate",
+      "type": "object"
+    },
+    "PredictedEffect": {
+      "additionalProperties": false,
+      "description": "Counterfactual effect of a setup change on one event, estimated with common random numbers.",
+      "properties": {
+        "event_probability_before": {
+          "$ref": "#/$defs/ProbabilityEstimate",
+          "description": "Probability of the event under the current setup."
+        },
+        "event_probability_after": {
+          "$ref": "#/$defs/ProbabilityEstimate",
+          "description": "Probability of the event under the changed setup."
+        },
+        "severity_change_ns": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Change of severity I, after minus before [N*s]."
+        },
+        "min_clearance_change_m": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Change of minimum plank clearance, after minus before [m] (datum-independent difference)."
+        },
+        "mean_downforce_change_n": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MonteCarloEstimate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Change of mean downforce over the analysed window, after minus before [N]."
+        }
+      },
+      "required": [
+        "event_probability_before",
+        "event_probability_after",
+        "severity_change_ns",
+        "min_clearance_change_m"
+      ],
+      "title": "PredictedEffect",
+      "type": "object"
+    },
+    "ProbabilityEstimate": {
+      "additionalProperties": false,
+      "description": "Monte Carlo estimate of a probability with its Monte Carlo standard error (dimensionless).",
+      "properties": {
+        "value": {
+          "description": "Estimated probability in [0, 1].",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        },
+        "mc_standard_error": {
+          "description": "Monte Carlo standard error of ``value`` (>= 0).",
+          "minimum": 0,
+          "title": "Mc Standard Error",
+          "type": "number"
+        },
+        "n_samples": {
+          "description": "Number of Monte Carlo (posterior) samples behind the estimate.",
+          "exclusiveMinimum": 0,
+          "title": "N Samples",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "mc_standard_error",
+        "n_samples"
+      ],
+      "title": "ProbabilityEstimate",
+      "type": "object"
+    },
+    "SetupLeverKind": {
+      "description": "Legal F2/F3 setup levers (F2 TR Art. 10.3 and 3.3.2 as summarized in KB ``vehicle-07``; ARBs KB ``vehicle-05``).\n\nThere is deliberately no independent heave-spring lever: \"heave spring\" maps to spring/torsion-bar rate plus\npacker/bump-rubber gap (``docs/architecture.md`` lead-engineer override 7). Tyre pressure is at or above the\nsupplier minimum and camber within limits (``docs/architecture.md`` §2 L6).",
+      "enum": [
+        "spring",
+        "torsion_bar",
+        "packer_gap",
+        "bump_rubber",
+        "damper_clicks",
+        "damper_valve",
+        "anti_roll_bar",
+        "wing_configuration",
+        "tyre_pressure",
+        "camber_spacer",
+        "ride_height"
+      ],
+      "title": "SetupLeverKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Minimal setup change removing or mitigating one event, found by counterfactual bisection.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "fix_id": {
+      "description": "Fix-card identifier.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Fix Id",
+      "type": "string"
+    },
+    "event_id": {
+      "description": "Event the fix addresses.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "pack_id": {
+      "description": "Vehicle pack whose setup space defines the lever.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "lever": {
+      "description": "Lever name in the pack's setup space.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Lever",
+      "type": "string"
+    },
+    "lever_kind": {
+      "$ref": "#/$defs/SetupLeverKind",
+      "description": "Kind of lever."
+    },
+    "from_setting": {
+      "$ref": "#/$defs/LeverSetting",
+      "description": "Current setting."
+    },
+    "to_setting": {
+      "$ref": "#/$defs/LeverSetting",
+      "description": "Proposed setting."
+    },
+    "delta": {
+      "description": "Signed change of the lever's primary physical quantity, in ``delta_unit`` (non-zero).",
+      "title": "Delta",
+      "type": "number"
+    },
+    "delta_unit": {
+      "description": "SI unit of ``delta`` (e.g. ``m`` for a packer gap, ``N/m`` for a spring rate).",
+      "maxLength": 64,
+      "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+      "title": "Delta Unit",
+      "type": "string"
+    },
+    "predicted_effect": {
+      "$ref": "#/$defs/PredictedEffect",
+      "description": "Predicted counterfactual effect."
+    },
+    "legality": {
+      "$ref": "#/$defs/Legality",
+      "description": "Legality of the proposed setting; an illegal card must explain itself in ``notes``."
+    },
+    "data_tier": {
+      "$ref": "#/$defs/DataTier",
+      "description": "Observation tier of the data behind the prediction."
+    },
+    "synthetic": {
+      "description": "True when the prediction comes from synthetic (truth-simulator or otherwise generated) data.",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/EvidenceGrade",
+      "description": "Evidence grade of the prediction (capped by the tier; synthetic data never claims grade A)."
+    },
+    "provisional": {
+      "description": "True when based on streaming (not smoothed) posteriors.",
+      "title": "Provisional",
+      "type": "boolean"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "fix_id",
+    "event_id",
+    "pack_id",
+    "lever",
+    "lever_kind",
+    "from_setting",
+    "to_setting",
+    "delta",
+    "delta_unit",
+    "predicted_effect",
+    "legality",
+    "data_tier",
+    "synthetic",
+    "grade",
+    "provisional"
+  ],
+  "title": "FixCard",
+  "type": "object"
+}

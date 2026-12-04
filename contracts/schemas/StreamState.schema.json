@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:StreamState",
+  "x-contract-version": "1.1.0",
+  "additionalProperties": false,
+  "description": "Reserved stub (L4, milestone M4): internal state of the streaming IMM at one tick.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "reserved": {
+      "const": true,
+      "default": true,
+      "description": "Marker: the payload is defined at milestone M4.",
+      "title": "Reserved",
+      "type": "boolean"
+    },
+    "reserved_for": {
+      "const": "M4",
+      "default": "M4",
+      "description": "Milestone that defines the payload.",
+      "title": "Reserved For",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "Session identifier.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Model spec used by the streaming kernel.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Model Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "model_id"
+  ],
+  "title": "StreamState",
+  "type": "object"
+}

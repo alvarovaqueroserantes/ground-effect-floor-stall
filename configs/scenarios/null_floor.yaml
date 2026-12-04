@@ -1,0 +1,30 @@
+# Null floor: the floor never stalls. Used by false-event gates (G7 null world: at most 0.05 false events per lap at
+# T1; ADR-0008 decision 4). Truth-world instantiation is owned by the red team; this config only fixes the floor
+# semantics shared by the estimator-side scenario tooling.
+# Schema: adtfs.contracts.scenario.ScenarioConfig; checks: uv run python -m adtfs.core.packs audit
+contract_version: "1.1.0"
+scenario_id: null_floor
+kind: null_floor
+title: "Null floor: attachment is never lost"
+version: "0.1.0"
+scenario_only: true
+source: >-
+  docs/validation_gates.md G7 (null world, false events per lap at T1) and docs/adr/0008-reduced-inverse-crime-validation.md
+  (decision 4, a non-stalling floor).
+kb_fact_ids: [vehicle-20, vehicle-06, vehicle-12]
+applies_to_packs: [f2_2024, f3_2025, f1_2022, f1_2023plus, gp2_f2_2018_ref]
+variants:
+  - variant_id: reference_plane
+    datum: reference_plane
+    floor_stall_enabled: false
+    downforce_loss_fraction_max: 0.0
+    loss_reference: total_downforce
+    loop_width_class: zero
+    notes: >-
+      The floor state stays attached (X = 1) in every region: no thresholds, no switching or intrinsic hazards and no
+      downforce loss. Plank contact, kerbs, bumps and roughness still act through the vehicle model, so any detected
+      stall event is a false event; grounding stays a separate event class (KB vehicle-12).
+notes: >-
+  A realistic null: the F2 2024 floor was designed not to be overdriven with no porpoising expected (KB vehicle-20) and
+  the F3 2025 targets very low ride height sensitivity (KB vehicle-06), so stall events may be rare or absent. The
+  scenario has no heights, so no datum conversion applies; the variant still states the reference plane.

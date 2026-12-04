@@ -1,0 +1,301 @@
+# Channel map of the AssettoCorsaGym ACTI MoTeC .ld export (profile acgym_ld), validated by adtfs.contracts.ChannelMap.
+#
+# Source: the pre-L0 exchange format written by tools/ld_convert (GPL-3.0, external process) under
+# ADTFS_DATA_ROOT/processed/acgym/dallara_f317/<TRACK>/<session>/stint_<n>/: one rate_<Hz>hz.parquet per log rate with
+# sample_index, time_s (seconds from the stint start) and raw ACTI channel names and units, sample-and-hold rows at the
+# log rate. The L0 importer keeps update rows only (effective 50 Hz; content above 25 Hz is unobservable), applies
+# si = sign * (scale * raw + offset), writes t_ns and the __measured masks.
+#
+# Evidence for every sign and unit: validation/reports/audit_acgym.json, axis_conventions.decisions and
+# axis_conventions.iso8855_mapping (block-bootstrap sign tests, zero significant contrary stints, significant agreement in
+# at least one recording session per track). tests/unit/boundary/test_acgym_channel_map.py checks this file against the
+# report and the processed manifests.
+#
+# Limits that a ChannelSpec cannot express (it has no derived channels):
+# - pitch_world and roll_world are world-referenced: they include road grade and bank/crossfall. Body attitude relative
+#   to the road is derived downstream by subtracting the track twin's grade and bank (M2), or compared through
+#   same-position lap differences. G4 compares pitch and roll only after that removal.
+# - ride_height_front_sim and ride_height_rear_sim are datum-free simulator data (ADR-0013 as amended by decision D9):
+#   left equals right per axle in every stint, and all four tyres loaded they are an almost exact linear map of the
+#   exported suspension travel and loaded radius (audit_acgym.json ride_height_dependence). Never absolute ride-height,
+#   clearance or stall truth; BRN/RBR for Q1 operator development, MNZ validation only; scored only as the residual
+#   after the geometric map when travel or tyre channels are estimator inputs; correlated with suspension-travel skill.
+# - There is no damper-potentiometer or damper-velocity channel: damper position truth is suspension travel.
+contract_version: "1.1.0"
+map_id: acgym_ld_f317_acti
+profile: acgym_ld
+time:
+  source_name: time_s
+  unit: s
+  reference: session_relative
+research_only: false
+verified_against_sample: true
+sample_ref: "validation/reports/audit_acgym.json (all 114 human Dallara F317 stints on BRN/RBR/MNZ; sample stint BRN/20240229_HC/stint_1)"
+notes: >-
+  AssettoCorsaGym dataset (Hugging Face dasgringuen/assettoCorsaGym; arXiv 2407.16680), CC BY 4.0 (KB groundtruth-13).
+  Simulator data of a community Dallara F317 model without floor-stall physics (KB groundtruth-12): evidence for
+  vertical-dynamics observation operators only, never for F2/F3 packs (configs/provenance/circularity.yaml). nominal_rate_hz
+  is the effective update rate measured in every stint (50 Hz, logs at 50 or 100 Hz); estimators use time stamps.
+channels:
+  - canonical_name: speed
+    source_name: Ground Speed
+    unit: m/s
+    source_unit: km/h
+    scale: 0.2777777777777778
+    nominal_rate_hz: 50.0
+  - canonical_name: v_x
+    source_name: Chassis Velocity X
+    unit: m/s
+    source_unit: m/s
+    nominal_rate_hz: 50.0
+    notes: "Equals Ground Speed / 3.6 when moving. Chassis Velocity Y is not mapped: its ISO sign is not established."
+  - canonical_name: a_x
+    source_name: CG Accel Longitudinal
+    unit: m/s^2
+    source_unit: G
+    scale: 9.80665
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Kinematic acceleration: gravity along road grade is excluded (gravity_in_accel_longitudinal_pooled)."
+  - canonical_name: a_y
+    source_name: CG Accel Lateral
+    unit: m/s^2
+    source_unit: G
+    scale: 9.80665
+    sign: 1
+    nominal_rate_hz: 50.0
+  - canonical_name: a_z
+    source_name: CG Accel Vertical
+    unit: m/s^2
+    source_unit: G
+    scale: 9.80665
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Mean near 0 g: gravity excluded."
+  - canonical_name: yaw_rate
+    source_name: Chassis Yaw Rate
+    unit: rad/s
+    source_unit: deg/s
+    scale: 0.017453292519943295
+    sign: -1
+    nominal_rate_hz: 50.0
+    notes: "ACTI yaw rate is positive clockwise seen from above; ISO r is positive counterclockwise."
+  - canonical_name: pitch_world
+    source_name: Chassis Pitch Angle
+    unit: rad
+    source_unit: deg
+    scale: 0.017453292519943295
+    sign: -1
+    nominal_rate_hz: 50.0
+    notes: "ACTI pitch is positive nose-up and includes road grade; ISO theta is positive nose-down. Remove grade downstream."
+  - canonical_name: pitch_rate
+    source_name: Chassis Pitch Rate
+    unit: rad/s
+    source_unit: deg/s
+    scale: 0.017453292519943295
+    sign: -1
+    nominal_rate_hz: 50.0
+  - canonical_name: roll_world
+    source_name: Chassis Roll Angle
+    unit: rad
+    source_unit: deg
+    scale: 0.017453292519943295
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Positive lifts the left side (ISO phi) and includes bank and crossfall. Remove bank downstream."
+  - canonical_name: roll_rate
+    source_name: Chassis Roll Rate
+    unit: rad/s
+    source_unit: deg/s
+    scale: 0.017453292519943295
+    sign: 1
+    nominal_rate_hz: 50.0
+  - canonical_name: steering_angle
+    source_name: Steering Angle
+    unit: rad
+    source_unit: deg
+    scale: 0.017453292519943295
+    sign: -1
+    nominal_rate_hz: 50.0
+    notes: "ACTI steering is positive in right turns; mapped to positive for a left turn."
+  - canonical_name: suspension_travel_fl
+    source_name: Suspension Travel FL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Positive in compression. Damper-position truth (no separate damper channel)."
+  - canonical_name: suspension_travel_fr
+    source_name: Suspension Travel FR
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Positive in compression. Damper-position truth (no separate damper channel)."
+  - canonical_name: suspension_travel_rl
+    source_name: Suspension Travel RL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Positive in compression. Damper-position truth (no separate damper channel)."
+  - canonical_name: suspension_travel_rr
+    source_name: Suspension Travel RR
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    sign: 1
+    nominal_rate_hz: 50.0
+    notes: "Positive in compression. Damper-position truth (no separate damper channel)."
+  - canonical_name: max_suspension_travel_fl
+    source_name: Max Sus Travel FL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Mask only: travel outside [0, max] is flagged."
+  - canonical_name: max_suspension_travel_fr
+    source_name: Max Sus Travel FR
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Mask only: travel outside [0, max] is flagged."
+  - canonical_name: max_suspension_travel_rl
+    source_name: Max Sus Travel RL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Mask only: travel outside [0, max] is flagged."
+  - canonical_name: max_suspension_travel_rr
+    source_name: Max Sus Travel RR
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Mask only: travel outside [0, max] is flagged."
+  - canonical_name: tyre_load_fl
+    source_name: Tire Load FL
+    unit: N
+    source_unit: N
+    nominal_rate_hz: 50.0
+    notes: "Zero load marks airborne or crash samples (mask)."
+  - canonical_name: tyre_load_fr
+    source_name: Tire Load FR
+    unit: N
+    source_unit: N
+    nominal_rate_hz: 50.0
+    notes: "Zero load marks airborne or crash samples (mask)."
+  - canonical_name: tyre_load_rl
+    source_name: Tire Load RL
+    unit: N
+    source_unit: N
+    nominal_rate_hz: 50.0
+    notes: "Zero load marks airborne or crash samples (mask)."
+  - canonical_name: tyre_load_rr
+    source_name: Tire Load RR
+    unit: N
+    source_unit: N
+    nominal_rate_hz: 50.0
+    notes: "Zero load marks airborne or crash samples (mask)."
+  - canonical_name: tyre_loaded_radius_fl
+    source_name: Tire Loaded Radius FL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Saturates at the free radius when the tyre is unloaded."
+  - canonical_name: tyre_loaded_radius_fr
+    source_name: Tire Loaded Radius FR
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Saturates at the free radius when the tyre is unloaded."
+  - canonical_name: tyre_loaded_radius_rl
+    source_name: Tire Loaded Radius RL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Saturates at the free radius when the tyre is unloaded."
+  - canonical_name: tyre_loaded_radius_rr
+    source_name: Tire Loaded Radius RR
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: "Saturates at the free radius when the tyre is unloaded."
+  - canonical_name: cg_height
+    source_name: CG Height
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+  - canonical_name: ride_height_front_sim
+    source_name: Ride Height FL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: >-
+      Datum-free simulator axle ride height (Ride Height FR is identical and not mapped). ADR-0013 as amended by D9:
+      never absolute ride-height, clearance or stall truth; residual after the BRN/RBR geometric map only.
+  - canonical_name: ride_height_rear_sim
+    source_name: Ride Height RL
+    unit: m
+    source_unit: mm
+    scale: 0.001
+    nominal_rate_hz: 50.0
+    notes: >-
+      Datum-free simulator axle ride height (Ride Height RR is identical and not mapped). ADR-0013 as amended by D9:
+      never absolute ride-height, clearance or stall truth; residual after the BRN/RBR geometric map only.
+  - canonical_name: position_world_x
+    source_name: Car Coord X
+    unit: m
+    source_unit: m
+    nominal_rate_hz: 50.0
+    notes: "Simulator world frame, right-handed with Z up (not a vehicle axis)."
+  - canonical_name: position_world_y
+    source_name: Car Coord Y
+    unit: m
+    source_unit: m
+    nominal_rate_hz: 50.0
+    notes: "Simulator world frame, right-handed with Z up (not a vehicle axis)."
+  - canonical_name: position_world_z
+    source_name: Car Coord Z
+    unit: m
+    source_unit: m
+    nominal_rate_hz: 50.0
+    notes: "Simulator world frame, vertical up."
+  - canonical_name: lap_time
+    source_name: Lap Time
+    unit: s
+    source_unit: s
+    nominal_rate_hz: 50.0
+    notes: "Lap clock; a drop of more than 1 s marks a lap boundary."
+  - canonical_name: num_tyres_off_track
+    source_name: Num Tires Off Track
+    unit: "1"
+    nominal_rate_hz: 50.0
+    discrete: true
+    notes: "Mask: rows with any tyre off track are excluded from truth use."
+  - canonical_name: in_pit
+    source_name: In Pit
+    unit: "1"
+    nominal_rate_hz: 50.0
+    discrete: true
+    notes: "Mask: pit rows are excluded from truth use."
+localization_sources:
+  - source: gps
+    channels: [position_world_x, position_world_y, position_world_z]
+    notes: >-
+      Exact simulator world position, not a GNSS measurement. It is localization truth for the GPS-free localization
+      checks; as an estimator input it must first pass the sensor degraders of the truth-sim chain.
+  - source: map_matching
+    channels: [speed, yaw_rate, a_y]
+    notes: "Track-model matching from speed, yaw rate and lateral acceleration (the GPS-free operators of G2)."

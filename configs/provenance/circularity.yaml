@@ -1,0 +1,503 @@
+# Circularity and evidence registry (ADR-0008 decision 5; ADR-0007 decision 2; docs/validation_gates.md "Governance").
+# This file IS the evidence registry (orchestrator decision D9, 2026-09-16): it replaces the separate
+# configs/provenance/evidence_registry.yaml planned in docs/architecture.md and ADR-0007. Every item carries a
+# dimension tag (2D, 3D, full_scale, not_applicable) and a ground-condition class; no 2D item may feed a loop-width
+# parameter (checked by tests/unit/provenance/test_provenance_evidence_registry.py).
+# Schema: adtfs.core.packs.CircularityRegistry; enforced by: uv run python -m adtfs.core.packs audit
+# Rules enforced by the loader:
+# - every item has exactly one role; a dataset subset used as a prior is never also validation or plausibility evidence;
+# - validation and plausibility items cannot be consumed by pack parameters; a pack element that cites a KB fact which
+#   also carries evaluation evidence must be declared as a consumer of a prior item on a separate subset;
+# - labelled_circular items name the prior items that make the check circular and are never reported as evidence;
+# - scope restrictions stop KB facts from entering packs (or pack elements) where they must not shape priors.
+contract_version: "1.0.0"
+registry_id: circularity
+version: "0.2.0"
+description: >-
+  Evidence registry: evidence used to shape pack priors or model development versus evidence used for validation
+  gates, plausibility checks or scenarios, each item tagged with dimension and ground condition. Consumers are pack
+  elements (pack:<pack_id>.<name>), gates (gate:G<n>), documents (doc:...) or scenarios (scenario:<id>). Items without
+  KB fact ids refer to self-generated or repository evidence.
+
+items:
+  # ------------------------------------------------------------------------------------------------ priors
+  - item_id: fia_f2_f3_regulations_2025
+    role: prior
+    dataset_key: fia_f2_f3_technical_regulations_2025
+    subset_key: plank_mass_bodywork_setup_articles
+    description: "F2 2025 Issue 3 and F3 2025 Issue 5 articles on car mass, plank and holes, bodywork tolerance, wing configurations and setup freedoms, verified by the M1 regulation audit."
+    source: "FIA F2 and F3 Technical Regulations 2025 (validation/reports/audit_regs_results_dem.json, section regulations)"
+    kb_fact_ids: [vehicle-03, vehicle-04, vehicle-07]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["pack:f2_2024.*", "pack:f3_2025.*"]
+    notes: "Regulation constants are verified per series and issue and never copied between series."
+  - item_id: f2_official_car_page_specification
+    role: prior
+    dataset_key: fia_f2_official_car_page
+    subset_key: wheelbase_layout_rims_adjusters
+    description: "Official F2 car page: wheelbase 3135 mm, width 1900 mm, front torsion bars and rear springs, 2-way front and 4-way rear dampers, adjustable anti-roll bars, 18-inch rims."
+    source: "https://www.fiaformula2.com/About/14LCsEEMG9yyx5DkhcN1J8/the-car-and-engine-f2"
+    kb_fact_ids: [vehicle-05]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers:
+      - "pack:f2_2024.wheelbase"
+      - "pack:f2_2024.track_front"
+      - "pack:f2_2024.track_rear"
+      - "pack:f2_2024.front_damper_bump_coefficient_low_speed"
+      - "pack:f2_2024.front_damper_rebound_coefficient_low_speed"
+      - "pack:f2_2024.rear_damper_bump_coefficient_low_speed"
+      - "pack:f2_2024.rear_damper_rebound_coefficient_low_speed"
+      - "pack:f2_2024.tyre_unloaded_radius_front"
+      - "pack:f2_2024.tyre_unloaded_radius_rear"
+      - "pack:f2_2024.floor_planform_width"
+      - "pack:f2_2024.front_torsion_bar"
+      - "pack:f2_2024.rear_spring"
+      - "pack:f2_2024.front_damper_bump_clicks"
+      - "pack:f2_2024.front_damper_rebound_clicks"
+      - "pack:f2_2024.rear_damper_bump_low_speed_clicks"
+      - "pack:f2_2024.rear_damper_bump_high_speed_clicks"
+      - "pack:f2_2024.rear_damper_rebound_low_speed_clicks"
+      - "pack:f2_2024.rear_damper_rebound_high_speed_clicks"
+      - "pack:f2_2024.front_anti_roll_bar"
+      - "pack:f2_2024.rear_anti_roll_bar"
+      - "pack:f2_2024.front_torsion_bars"
+      - "pack:f2_2024.rear_springs"
+      - "pack:f2_2024.front_anti_roll_bars"
+      - "pack:f2_2024.rear_anti_roll_bars"
+    notes: "The same page's 335 km/h top speed is reserved for validation (item f2_top_speed_monza) and is not a pack envelope."
+  - item_id: f3_official_car_page_envelopes
+    role: prior
+    dataset_key: fia_f3_official_car_page
+    subset_key: performance_envelopes_tyres_and_mass_history
+    description: "Official F3 page: +/-2.6 g lateral, -1.9 g braking, 300 km/h, 16-inch tyres; FIA minimum mass 722 kg (Issue 4b) revised to 725 kg (Issue 5)."
+    source: "https://www.fiaformula3.com/en/latest/article/the-car-and-engine-f3.5tGE8Qr5FdTJJwaUN0YbWq and https://www.fia.com/regulation/category/106"
+    kb_fact_ids: [vehicle-06]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers:
+      - "pack:f3_2025.lateral_acceleration_soft_envelope"
+      - "pack:f3_2025.braking_deceleration_soft_envelope"
+      - "pack:f3_2025.top_speed_soft_envelope"
+      - "pack:f3_2025.tyre_unloaded_radius_front"
+      - "pack:f3_2025.tyre_unloaded_radius_rear"
+      - "pack:f3_2025.cz_a_reference"
+      - "pack:f3_2025.wheelbase"
+      - "pack:f3_2025.mass_min_with_driver_no_fuel"
+    notes: "Promotional envelopes are soft priors and diagnostics only (docs/equations.md section 1)."
+  - item_id: f3_design_intent_low_ride_height_sensitivity
+    role: prior
+    dataset_key: fia_f3_official_car_page
+    subset_key: design_criterion_low_ride_height_sensitivity
+    description: "F3 2025 design criterion 'very low ride height sensitivity', encoded as a larger spike mass on zero loop width and a lower floor-loss upper bound."
+    source: "https://www.fiaformula3.com/en/latest/article/the-car-and-engine-f3.5tGE8Qr5FdTJJwaUN0YbWq"
+    kb_fact_ids: [vehicle-06]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers:
+      - "pack:f3_2025.loop_width_gap"
+      - "pack:f3_2025.loop_width_area_ratio"
+      - "pack:f3_2025.floor_stall_loss_fraction"
+      - "scenario:null_floor"
+    notes: "Makes any F3-versus-F2 event-rate comparison circular (item f3_le_f2_comparison)."
+  - item_id: f2_design_intent_floor_not_overdriven
+    role: prior
+    dataset_key: f2_2024_design_statements
+    subset_key: floor_not_overdriven_no_porpoising_expected
+    description: "Dallara/F2 statements that the F2 2024 floor was not overdriven and no porpoising was expected; no numbers published."
+    source: "https://www.motorsport.com/fia-f2/news/how-f1s-best-and-worst-traits-have-shaped-the-new-ground-effect-f2-car/10514341/"
+    kb_fact_ids: [vehicle-20]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["pack:f2_2024.loop_width_gap", "pack:f2_2024.loop_width_area_ratio", "pack:f2_2024.cz_a_reference", "scenario:null_floor"]
+  - item_id: f1_regulations_plank_mass_geometry
+    role: prior
+    dataset_key: fia_f1_technical_regulations
+    subset_key: plank_mass_suspension_legality_geometry
+    description: "F1 plank (10 +/- 0.2 mm, 9 mm minimum, extents), minimum masses and axle factors, memoryless suspension, legality ride-height bands and the unverified wheelbase limit."
+    source: "FIA F1 Technical Regulations 2022 Issue 8, 2023 Issues 4 and 7, 2025 Issue 2 (as summarized in the KB)"
+    kb_fact_ids: [vehicle-01, vehicle-02, vehicle-09, vehicle-10, vehicle-22]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["pack:f1_2022.*", "pack:f1_2023plus.*"]
+  - item_id: f1_2023_floor_regulation_change
+    role: prior
+    dataset_key: fia_f1_technical_regulations
+    subset_key: floor_edge_throat_raise_deflection_and_2023_mass
+    description: "2023 floor edge +15 mm, diffuser throat +10 mm, floor-edge deflection 5 mm at 250 N (8/12 mm in 2022), and 796 kg (Issue 4) versus 798 kg (Issue 7)."
+    source: "FIA F1 Technical Regulations 2023 Issues 4 and 7; The Race (KB vehicle-11)"
+    kb_fact_ids: [vehicle-11]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers:
+      - "pack:f1_2023plus.mass_min_with_driver_no_fuel"
+      - "pack:f1_2023plus.floor_edge_deflection_limit_downward"
+      - "pack:f1_2023plus.floor_edge_deflection_limit_upward"
+      - "pack:f1_2023plus.floor_edge_raise_vs_2022"
+      - "pack:f1_2023plus.diffuser_throat_raise_vs_2022"
+      - "pack:f1_2023plus.stall_threshold_gap_margin"
+      - "pack:f1_2022.floor_edge_deflection_limit_downward"
+      - "pack:f1_2022.floor_edge_deflection_limit_upward"
+      - "pack:f1_2022.stall_threshold_gap_margin"
+    notes: "Makes the 2022-to-2023 exposure drop circular (item f1_2022_to_2023_exposure_drop)."
+  - item_id: oxford_perantoni_f1_models
+    role: prior
+    dataset_key: oxford_limebeer_f1_models
+    subset_key: ride_height_stiffness_tyre_law_and_vehicle_parameters
+    description: "Pre-2022 F1 ride-height stiffness and tyre-squash law (Imani Masouleh & Limebeer) and 2012-era F1 vehicle parameters (Perantoni & Limebeer)."
+    source: "https://ora.ox.ac.uk/objects/uuid:856dd2b0-3df9-4daa-a4f7-9462dc7cd2f8 ; https://ora.ox.ac.uk/objects/uuid:ce1a7106-0a2c-41af-8449-41541220809f"
+    kb_fact_ids: [vehicle-15, vehicle-17]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["pack:*.*"]
+    notes: "Previous car generations: anchors and order-of-magnitude priors only."
+  - item_id: tyre_and_setup_structure_literature
+    role: prior
+    dataset_key: tyre_and_dallara_manual_literature
+    subset_key: tyre_stiffness_growth_and_f308_setup_structure
+    description: "Unverified tyre stiffness and growth statements and the public Dallara F308 manual structure (motion ratios, typical unsourced mass and inertia rules)."
+    source: "https://theracingline.net/2018/race-car-tech/race-tech-explained/tyres-as-a-vertical-spring/ ; https://www.manualslib.com/manual/1243957/Dallara-F308.html?page=6"
+    kb_fact_ids: [vehicle-18, vehicle-23]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["pack:*.*"]
+  - item_id: public_f1_braking_samples
+    role: prior
+    dataset_key: openf1_session_9161_samples
+    subset_key: braking_deceleration_peaks
+    description: "Braking of about 4.0-4.4 g computed from OpenF1 car_data samples, with a suggested 6 g hard bound."
+    source: "https://api.openf1.org/v1/car_data (session 9161, driver 55)"
+    kb_fact_ids: [telemetry-10]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["pack:*.longitudinal_deceleration_hard_bound"]
+  - item_id: ground_effect_review_shares_and_loss
+    role: prior
+    dataset_key: ground_effect_reviews_and_loss_recommendations
+    subset_key: floor_and_front_wing_shares_loss_prior
+    description: "Front-wing share 25-30 %, diffuser up to one third, F1 floor about 60 %, and the recommendation to use loss and hysteresis-width priors instead of constants."
+    source: "Zhang, Toet & Zerihan 2006 review; Porcar et al. 2021; KB aero topic recommendations"
+    kb_fact_ids: [hysteresis-07, src-aero-14, aero-20]
+    ground_condition: unknown
+    dimension: full_scale
+    consumers: ["pack:*.front_wing_downforce_share", "pack:*.floor_downforce_share", "pack:*.floor_stall_loss_fraction", "pack:*.front_wing_peak_ground_clearance_ratio", "pack:*.stall_threshold_gap_margin", "pack:*.loop_width_gap", "pack:*.loop_width_area_ratio"]
+  - item_id: absence_of_millimetre_thresholds
+    role: prior
+    dataset_key: curated_sources_sweep_a
+    subset_key: no_millimetre_stall_thresholds_found
+    description: "No accessible source gives millimetre stall or reattachment heights; all hysteresis evidence is non-dimensional and quasi-static."
+    source: "KB src-aero sweep (Porcar et al. 2021 and others)"
+    kb_fact_ids: [src-aero-23]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["pack:*.stall_threshold_gap_margin", "scenario:stall_16_22mm"]
+  - item_id: front_wing_ground_effect_experiments
+    role: prior
+    dataset_key: southampton_single_element_wing
+    subset_key: peak_downforce_ground_clearance
+    description: "Single-element wing over a moving ground: peak downforce near h/c 0.08-0.112 and stall below about 0.1 chord."
+    source: "Zerihan & Zhang 2000 (J. Aircraft); Zhang, Toet & Zerihan 2006"
+    kb_fact_ids: [aero-05]
+    ground_condition: moving
+    dimension: 3D
+    consumers: ["pack:*.front_wing_peak_ground_clearance_ratio"]
+  - item_id: toet_diffuser_design_rules
+    role: prior
+    dataset_key: toet_racetech_2017
+    subset_key: area_ratio_limits_roll_burst_and_geometry_effects
+    description: "Area ratio below 6 relatively safe, roll decides which vortex bursts, and floor details (fences, strakes, generators) change loop width."
+    source: "https://www.racetechmag.com/2017/08/willem-toet-explains-motorsport-diffusers/"
+    kb_fact_ids: [src-aero-15, src-aero-04, src-aero-16]
+    ground_condition: unknown
+    dimension: 3D
+    consumers: ["pack:*.stall_threshold_area_ratio_margin", "pack:*.roll_shift_gap", "pack:*.roll_shift_area_ratio", "pack:*.loop_width_gap"]
+  - item_id: ma_2026_wheel_ground_attitude_cfd
+    role: prior
+    dataset_key: ma_2026_applied_sciences
+    subset_key: roll_loss_by_ground_condition
+    description: "RANS attitude sweeps: 2 deg roll loses downforce with moving ground and rotating wheels, not with stationary ground."
+    source: "https://mdpi-res.com/d_attachment/applsci/applsci-16-00874/article_deploy/applsci-16-00874.pdf"
+    kb_fact_ids: [src-aero-17]
+    ground_condition: moving
+    dimension: 3D
+    consumers: ["pack:*.roll_shift_gap", "pack:*.roll_shift_area_ratio"]
+  - item_id: reynolds_effect_on_critical_height
+    role: prior
+    dataset_key: senior_zhang_reynolds_sweeps
+    subset_key: weak_reynolds_effect
+    description: "No or small Reynolds-number effect on critical ride height over Re 1.3-2.7e6."
+    source: "Senior & Zhang; Ehirim; Jowsey (via Toet 2017)"
+    kb_fact_ids: [src-aero-09]
+    ground_condition: moving
+    dimension: 3D
+    consumers: ["pack:*.reynolds_shift_gap", "pack:*.reynolds_shift_area_ratio"]
+  - item_id: kekus_rake_trend
+    role: prior
+    dataset_key: kekus_southampton_rake_tunnel_tests
+    subset_key: rake_lowers_critical_height_quasi_static_sweeps
+    description: "Rake raises downforce and lowers the critical ride height; loops were measured in quasi-static sweeps (18.21 mm/s actuator)."
+    source: "Kekus-Kumor & Angland 2024 (J. Fluids Eng.); Kekus 2021 thesis"
+    kb_fact_ids: [src-aero-07, src-aero-10]
+    ground_condition: fixed
+    dimension: 3D
+    consumers: ["pack:*.rake_shift_gap", "pack:*.rake_shift_area_ratio", "pack:*.intrinsic_hazard_c0"]
+    notes: "Fixed-ground provenance: soft sign prior only (ADR-0006)."
+  - item_id: goman_khrabrov_lag_constants
+    role: prior
+    dataset_key: dynamic_stall_airfoil_models
+    subset_key: gk_and_oye_time_constants
+    description: "Goman-Khrabrov tau1 = 4.24 c/U, stall-delay power law and Oye T_f0 about 6 convective times (pitching airfoils)."
+    source: "https://arxiv.org/abs/2110.08516 ; https://openfast.readthedocs.io/en/main/source/user/aerodyn/theory_ua.html"
+    kb_fact_ids: [hysteresis-01, hysteresis-02, hysteresis-04]
+    ground_condition: not_applicable
+    dimension: 2D
+    consumers: ["pack:*.lag_constant_separation", "pack:*.lag_constant_attachment", "pack:*.rate_term_coefficient"]
+    notes: "Airfoil data (2D-conditioned): bounds only, never loop width (ADR-0007); transfer to floors unvalidated."
+  - item_id: southampton_17deg_loop_prior
+    role: prior
+    dataset_key: southampton_diffuser_bluff_body
+    subset_key: angle_17deg_loop_limits_and_branch_survival
+    description: "17 deg diffuser bluff body over a moving ground: loop at h/d about 0.17-0.22, CL about 1.9 versus 1.3-1.45, upper branch survives quasi-static sweeps but falls under disturbances."
+    source: "Zhang, Senior & Ruhrmann 2004 via Zhang, Toet & Zerihan 2006 Fig. 13 and Porcar et al. 2021 Fig. 4a"
+    kb_fact_ids: [hysteresis-05, src-aero-03]
+    ground_condition: moving
+    dimension: 3D
+    consumers:
+      - "doc:docs/roadmap.md M6 canonical-body loop prior"
+      - "pack:*.intrinsic_hazard_c0"
+      - "pack:*.environment_hazard_multiplier"
+    notes: "Loop limits shape only the canonical-body prior; they must not enter vehicle-pack loop widths or thresholds without a transfer ADR (scope restriction canonical_loop_limits_not_in_vehicle_packs)."
+  - item_id: gadola_map_form_reference_point
+    role: prior
+    dataset_key: gadola_2022_energies
+    subset_key: map_form_reference_point_and_decay_law
+    description: "GP2/F2 map form (CDS, CZS, AB versus FRH and RRH, S = 1 m^2, 10-term cubic), reference point FRH 15 / RRH 40 mm, peak downforce at FRH 0 / RRH 30 mm, wheelbase 3.12 m, decay exponent d = 7."
+    source: "Gadola, Chindamo, Magri & Sandrini 2022, Energies 15(18):6677 (DOI 10.3390/en15186677)"
+    kb_fact_ids: [aero-06, aero-07, aero-08]
+    ground_condition: unknown
+    dimension: 3D
+    consumers:
+      - "pack:gp2_f2_2018_ref.wheelbase"
+      - "pack:gp2_f2_2018_ref.map_reference_area"
+      - "pack:gp2_f2_2018_ref.map_reference_ride_height_front"
+      - "pack:gp2_f2_2018_ref.map_reference_ride_height_rear"
+      - "pack:gp2_f2_2018_ref.map_peak_downforce_ride_height_front"
+      - "pack:gp2_f2_2018_ref.map_peak_downforce_ride_height_rear"
+      - "pack:gp2_f2_2018_ref.decay_function_exponent"
+      - "pack:gp2_f2_2018_ref.aero_balance_reporting_resolution"
+      - "pack:gp2_f2_2018_ref.loop_width_gap"
+      - "pack:gp2_f2_2018_ref.front_static_ride_height"
+      - "pack:gp2_f2_2018_ref.rear_static_ride_height"
+    applies_to_packs: [gp2_f2_2018_ref]
+  - item_id: acgym_f317_train_and_validation_splits
+    role: prior
+    dataset_key: assettocorsagym_dallara_f317
+    subset_key: barcelona_train_red_bull_ring_validation_splits
+    description: "AssettoCorsaGym Dallara F317 human stints at Barcelona (training) and Red Bull Ring (model selection): suspension travel, CG height, pitch/roll after grade and bank removal, tyre loads and accelerations; both shape observation-operator calibration."
+    source: "https://huggingface.co/datasets/dasgringuen/assettoCorsaGym (CC BY 4.0); channel manifest in validation/reports/audit_acgym.json"
+    kb_fact_ids: []
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["doc:docs/validation_gates.md G4 AC-gym train BRN and val RBR"]
+    notes: "The ACTI .ld export has no separate damper-potentiometer channel, so damper truth reduces to suspension travel (audit_acgym.json missing_required_concepts). Never stall truth and never absolute ride-height truth (CLAUDE.md, ADR-0013). KB groundtruth-12/13 are scope-restricted from packs."
+  - item_id: acgym_f317_ride_height_channels_brn_rbr_operator_development
+    role: prior
+    dataset_key: assettocorsagym_dallara_f317
+    subset_key: barcelona_red_bull_ring_ride_height_channels_datum_free
+    description: "ACTI Ride Height FL/FR/RL/RR channels of the Barcelona and Red Bull Ring human stints, used as datum-free simulator data to develop the Q1 ride-height observation operators (static offset removed per stint or fitted as a nuisance parameter)."
+    source: "validation/reports/audit_acgym.json (channels, rates); ADR-0013 as amended by orchestrator decision D9 (2026-09-16)"
+    kb_fact_ids: []
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["doc:docs/adr/0013-acgym-ride-height-channels-simulator-truth.md Q1 observation-operator development on BRN and RBR"]
+    notes: "Simulator data with an unknown datum (AC F317 community model, no floor-stall physics): never stall, hysteresis, downforce or absolute millimetre truth, and never evidence for F2/F3 packs. Development use only; the Monza stints are held out (item acgym_f317_ride_height_channels_mnz_validation)."
+
+  # ------------------------------------------------------------------------------------------------ validation
+  - item_id: held_out_diffuser_angles
+    role: validation
+    dataset_key: southampton_diffuser_bluff_body
+    subset_key: angle_sweep_loop_presence_5_10_15_20_deg
+    description: "Ruhrmann & Zhang angle sweep: loops for 15, 17 and 20 deg diffusers, none for 5 and 10 deg."
+    source: "Ruhrmann & Zhang 2003 (J. Fluids Eng. 125(2):332-338) via Zhang, Toet & Zerihan 2006; Kekus 2021 literature review"
+    kb_fact_ids: [aero-03, hysteresis-06, src-aero-05]
+    ground_condition: moving
+    dimension: 3D
+    consumers: ["gate:G6 held-out angle test (weak falsification of stall coordinates)"]
+    notes: "Weak falsification only: passing never confirms that a loop exists (ADR-0006 decision 4)."
+  - item_id: acgym_f317_mnz_test_split
+    role: validation
+    dataset_key: assettocorsagym_dallara_f317
+    subset_key: monza_test_split
+    description: "AssettoCorsaGym Dallara F317 human stints at Monza, held out for testing."
+    source: "https://huggingface.co/datasets/dasgringuen/assettoCorsaGym (CC BY 4.0)"
+    kb_fact_ids: [groundtruth-12, groundtruth-13]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["gate:G4 AC-gym per-band CRPS skill on the MNZ test split"]
+    notes: "Held-out simulator truth for suspension travel, CG height and pitch/roll after grade and bank removal. The ACTI export has no separate damper-potentiometer channel (suspension travel only); its Ride Height channels are scored only through item acgym_f317_ride_height_channels_mnz_validation."
+  - item_id: acgym_f317_ride_height_channels_mnz_validation
+    role: validation
+    dataset_key: assettocorsagym_dallara_f317
+    subset_key: monza_ride_height_variation_residual_after_geometric_map
+    description: "ACTI Ride Height channels of the Monza human stints, scored as datum-free axle ride-height variation per band; when suspension-travel or tyre channels are estimator inputs, only the residual after the geometric suspension-to-ride-height map is scored."
+    source: "validation/reports/audit_acgym.json (channels, rates); ADR-0013 as amended by orchestrator decision D9 (2026-09-16)"
+    kb_fact_ids: []
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["gate:G4 AC-gym axle ride-height variation on the MNZ split (datum-free, residual after the geometric map)"]
+    notes: "Validation only (D9). Correlated evidence: ride-height and suspension-travel skill on the same Monza stints count as one correlated body of evidence, never as independent confirmations. Datum unknown, so no absolute clearance, stall or threshold claim; never evidence for F2/F3 packs (scope restriction acgym_not_in_vehicle_packs)."
+  - item_id: f2_top_speed_monza
+    role: validation
+    dataset_key: fia_f2_official_car_page
+    subset_key: top_speed_monza_335_kmh
+    description: "Official F2 top speed of 335 km/h with Monza aero and DRS."
+    source: "https://www.fiaformula2.com/About/14LCsEEMG9yyx5DkhcN1J8/the-car-and-engine-f2"
+    kb_fact_ids: [vehicle-05]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["gate:G3 F2 Monza 335 +/- 5 km/h"]
+    notes: "Not used as a pack envelope, so the QSS lap simulation cannot pass G3 by clamping to it."
+  - item_id: red_team_truth_worlds
+    role: validation
+    dataset_key: red_team_truth_simulator
+    subset_key: hashed_truth_worlds
+    description: "Structurally different truth simulator worlds (T0/T1/T2 and GPS-free degraders), hashed before estimator tuning, including out-of-set classes and the null world."
+    source: "src/adtfs/truthsim (red team; ADR-0008)"
+    kb_fact_ids: []
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["gate:G4 truth-sim estimation", "gate:G6 model-class recovery", "gate:G7 events and null world", "gate:G8 decisions"]
+    notes: "Shares track and excitation priors with the estimator (declared residual assumption, ADR-0008 decision 7)."
+
+  # ------------------------------------------------------------------------------------------------ plausibility
+  - item_id: gadola_porpoising_and_setup_trends
+    role: plausibility
+    dataset_key: gadola_2022_energies
+    subset_key: porpoising_onset_frequency_setup_and_balance_trends
+    description: "Porpoising onset near 210 km/h at about 6 Hz, tyre deflection about 10x jounce, setup-change effects on onset, and aero balance moving forward with speed."
+    source: "Gadola, Chindamo, Magri & Sandrini 2022, Energies 15(18):6677"
+    kb_fact_ids: [aero-09, aero-07]
+    ground_condition: unknown
+    dimension: full_scale
+    consumers: ["gate:G3 GP2 balance-trend diagnostics", "doc:docs/validation_gates.md plausibility checks (Gadola trends)"]
+    applies_to_packs: [gp2_f2_2018_ref]
+    notes: "Evaluated on the GP2/F2-2018 reference pack only (ADR-0006 decision 5)."
+  - item_id: symonds_2022_f1_frequencies
+    role: plausibility
+    dataset_key: symonds_autosport_2022
+    subset_key: bounce_pitch_porpoising_frequencies
+    description: "2022 F1 porpoising 4.8-5.4 Hz, bounce about 4-5 Hz, pitch up to about 7 Hz, and the stiffness inference built on them."
+    source: "https://www.autosport.com/f1/news/porpoising-explained-by-the-architect-of-f1-2022s-technical-rules/10300633/"
+    kb_fact_ids: [vehicle-13, aero-10, vehicle-14]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["gate:G3 F1-2022 modes in 3-8 Hz", "doc:docs/validation_gates.md plausibility checks (Symonds frequencies)"]
+    applies_to_packs: [f1_2022, f1_2023plus]
+    notes: "The F1 stiffness priors deliberately avoid the vehicle-14 inference, which is derived from these frequencies."
+  - item_id: f1_venue_cases
+    role: plausibility
+    dataset_key: f1_venue_cases
+    subset_key: cota_2023_plank_and_baku_2022_oscillation
+    description: "COTA 2023 plank-wear disqualifications and the Baku 2022 porpoising directive, evaluated without bump-hotspot seeding at those venues."
+    source: "Formula1.com COTA 2023 report; FIA technical directive of 16 June 2022"
+    kb_fact_ids: [track-21, track-23]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["doc:docs/validation_gates.md plausibility checks (venue cases)"]
+    applies_to_packs: [f1_2022, f1_2023plus]
+  - item_id: plank_wear_disqualifications
+    role: plausibility
+    dataset_key: plank_wear_enforcement_cases
+    subset_key: f1_2025_and_f2_2024_disqualifications
+    description: "Plank-thickness disqualifications (F1 2025 at 8.4-8.6 mm; F2 Hungary 2024 at 3.7 mm at the rearmost hole)."
+    source: "https://www.raceteq.com/en/articles/2025/05/what-is-the-f1-f2-plank-assembly-skid-block"
+    kb_fact_ids: [vehicle-21]
+    ground_condition: not_applicable
+    dimension: full_scale
+    consumers: ["doc:per-hole wear plausibility (docs/equations.md section 3)"]
+    applies_to_packs: [f2_2024, f1_2023plus]
+    notes: "Not used to set the plank wear coefficient prior."
+
+  # ------------------------------------------------------------------------------------------------ labelled circular
+  - item_id: f3_le_f2_comparison
+    role: labelled_circular
+    dataset_key: fia_f3_official_car_page
+    subset_key: f3_versus_f2_event_rate_comparison
+    description: "'F3 events <= F2 events' follows from the F3 design-intent priors and is never reported as evidence."
+    source: "docs/validation_gates.md plausibility checks (labelled circular)"
+    kb_fact_ids: [vehicle-06]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["doc:docs/validation_gates.md plausibility checks (labelled circular)"]
+    circular_with: [f3_design_intent_low_ride_height_sensitivity]
+  - item_id: f1_2022_to_2023_exposure_drop
+    role: labelled_circular
+    dataset_key: fia_f1_technical_regulations
+    subset_key: exposure_drop_2022_to_2023
+    description: "A lower stall exposure in 2023 than in 2022 follows from the season-conditioned floor-change priors and is never reported as evidence."
+    source: "docs/validation_gates.md plausibility checks (labelled circular)"
+    kb_fact_ids: [vehicle-11]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["doc:docs/validation_gates.md plausibility checks (labelled circular)"]
+    circular_with: [f1_2023_floor_regulation_change]
+  - item_id: rake_sign_posterior_report
+    role: labelled_circular
+    dataset_key: kekus_southampton_rake_tunnel_tests
+    subset_key: posterior_rake_sign_probability
+    description: "The reported posterior P(beta_theta > 0) equals the soft Kekus sign prior wherever data cannot identify the rake shift (T0 and grade D)."
+    source: "docs/validation_gates.md G3 diagnostics; ADR-0006 decision 2"
+    kb_fact_ids: [src-aero-07]
+    ground_condition: fixed
+    dimension: 3D
+    consumers: ["gate:G3 rake trend diagnostic (posterior P(beta_theta > 0))"]
+    circular_with: [kekus_rake_trend]
+  - item_id: cfd_probe_17deg_acceptance
+    role: labelled_circular
+    dataset_key: southampton_diffuser_bluff_body
+    subset_key: angle_17deg_loop_limits_and_branch_survival
+    description: "The G5 3D probe counts only if it reproduces the 17 deg loop within h/d 0.17-0.22, the same numbers that shape the canonical-body prior."
+    source: "docs/validation_gates.md G5; ADR-0007 decision 3"
+    kb_fact_ids: [hysteresis-05, src-aero-03]
+    ground_condition: moving
+    dimension: 3D
+    consumers: ["gate:G5 3D probe acceptance (17 deg loop reproduced)"]
+    circular_with: [southampton_17deg_loop_prior]
+    notes: "A qualified probe's canonical-body loop width is therefore not independent validation of the literature loop prior."
+
+  # ------------------------------------------------------------------------------------------------ scenario only
+  - item_id: problem_statement_stall_values
+    role: scenario_only
+    dataset_key: instructions_md_problem_statement
+    subset_key: stall_16_22mm_loss_30pct
+    description: "16 mm stall, 22 mm reattachment and up to 30 % downforce loss from the problem statement; unsupported by any source."
+    source: "instructions.md, section 2 (user problem statement)"
+    kb_fact_ids: [aero-20, src-aero-23]
+    ground_condition: not_applicable
+    dimension: not_applicable
+    consumers: ["scenario:stall_16_22mm"]
+    notes: "Never a constant, prior or validation target; the audit flags any pack parameter that reuses these numbers."
+
+scope_restrictions:
+  - restriction_id: gadola_map_reference_pack_only
+    kb_fact_ids: [aero-06, aero-07, aero-08, aero-09]
+    allowed_packs: [gp2_f2_2018_ref]
+    reason: "GP2-era map, stall law and trends apply only to the GP2/F2-2018 reference pack (ADR-0006 decision 5; critic must-fix 8)."
+  - restriction_id: canonical_loop_limits_not_in_vehicle_packs
+    kb_fact_ids: [hysteresis-05, hysteresis-06, src-aero-03, aero-02]
+    allowed_packs: []
+    parameter_name_markers: [loop_width, stall_threshold]
+    reason: "Canonical-body loop limits never set vehicle-pack loop widths or thresholds without a transfer ADR (ADR-0007 decision 4; G6)."
+  - restriction_id: held_out_angle_evidence_not_priors
+    kb_fact_ids: [aero-03, src-aero-05]
+    allowed_packs: []
+    reason: "The diffuser-angle sweep is held out for the G6 falsification test (ADR-0006 decision 4)."
+  - restriction_id: symonds_frequencies_not_priors
+    kb_fact_ids: [vehicle-13, vehicle-14, aero-10]
+    allowed_packs: []
+    reason: "G3 checks F1-2022 modes in 3-8 Hz against these frequencies; stiffness or mass priors derived from them would make that check circular."
+  - restriction_id: acgym_not_in_vehicle_packs
+    kb_fact_ids: [groundtruth-12, groundtruth-13]
+    allowed_packs: []
+    reason: "AC-gym is simulator data without absolute ride-height or stall truth (CLAUDE.md, ADR-0013); its MNZ split is held out for G4."

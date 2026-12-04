@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:Prior",
+  "x-contract-version": "1.1.0",
+  "title": "Prior",
+  "$defs": {
+    "Fixed": {
+      "additionalProperties": false,
+      "description": "Degenerate prior: a point mass at ``value`` (the parameter is treated as known).",
+      "properties": {
+        "kind": {
+          "const": "fixed",
+          "default": "fixed",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "description": "Point value, in the parameter's SI unit.",
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Fixed",
+      "type": "object"
+    },
+    "LogNormal": {
+      "additionalProperties": false,
+      "description": "Log-normal prior: ln(x) ~ N(mu_log, sigma_log^2) with x in the parameter's SI unit; support (0, inf).",
+      "properties": {
+        "kind": {
+          "const": "lognormal",
+          "default": "lognormal",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mu_log": {
+          "description": "Mean of ln(x), with x in the parameter's SI unit (dimensionless).",
+          "title": "Mu Log",
+          "type": "number"
+        },
+        "sigma_log": {
+          "description": "Standard deviation of ln(x) (> 0, dimensionless).",
+          "exclusiveMinimum": 0,
+          "title": "Sigma Log",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mu_log",
+        "sigma_log"
+      ],
+      "title": "LogNormal",
+      "type": "object"
+    },
+    "LogUniform": {
+      "additionalProperties": false,
+      "description": "Log-uniform prior on [lower, upper] with 0 < lower < upper (density proportional to 1/x).",
+      "properties": {
+        "kind": {
+          "const": "loguniform",
+          "default": "loguniform",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "description": "Lower bound (> 0), in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "description": "Upper bound (> lower), in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "LogUniform",
+      "type": "object"
+    },
+    "Normal": {
+      "additionalProperties": false,
+      "description": "Gaussian prior N(mu, sigma^2).",
+      "properties": {
+        "kind": {
+          "const": "normal",
+          "default": "normal",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mu": {
+          "description": "Mean, in the parameter's SI unit.",
+          "title": "Mu",
+          "type": "number"
+        },
+        "sigma": {
+          "description": "Standard deviation (> 0), in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Sigma",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mu",
+        "sigma"
+      ],
+      "title": "Normal",
+      "type": "object"
+    },
+    "SpikeAndSlab": {
+      "additionalProperties": false,
+      "description": "Mixture of a point mass at ``spike_value`` (probability ``pi0``) and a continuous slab (probability 1 - pi0).\n\nUsed for nested model classes such as loop width Delta = 0 versus Delta > 0 (``docs/equations.md`` §5).",
+      "properties": {
+        "kind": {
+          "const": "spike_and_slab",
+          "default": "spike_and_slab",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pi0": {
+          "description": "Prior probability of the spike, strictly inside (0, 1).",
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Pi0",
+          "type": "number"
+        },
+        "spike_value": {
+          "default": 0.0,
+          "description": "Location of the point mass, in the parameter's SI unit.",
+          "title": "Spike Value",
+          "type": "number"
+        },
+        "slab": {
+          "description": "Continuous slab prior, in the parameter's SI unit.",
+          "discriminator": {
+            "mapping": {
+              "lognormal": "#/$defs/LogNormal",
+              "loguniform": "#/$defs/LogUniform",
+              "normal": "#/$defs/Normal",
+              "truncated_normal": "#/$defs/TruncatedNormal",
+              "uniform": "#/$defs/Uniform"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Normal"
+            },
+            {
+              "$ref": "#/$defs/LogNormal"
+            },
+            {
+              "$ref": "#/$defs/Uniform"
+            },
+            {
+              "$ref": "#/$defs/LogUniform"
+            },
+            {
+              "$ref": "#/$defs/TruncatedNormal"
+            }
+          ],
+          "title": "Slab"
+        }
+      },
+      "required": [
+        "pi0",
+        "slab"
+      ],
+      "title": "SpikeAndSlab",
+      "type": "object"
+    },
+    "TruncatedNormal": {
+      "additionalProperties": false,
+      "description": "Normal N(mu, sigma^2) truncated to [lower, upper]; at least one bound is required.\n\nThe truncation interval must hold at least :data:`TRUNCATED_NORMAL_MIN_MASS` of the untruncated normal.",
+      "properties": {
+        "kind": {
+          "const": "truncated_normal",
+          "default": "truncated_normal",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mu": {
+          "description": "Location of the untruncated normal, in the parameter's SI unit.",
+          "title": "Mu",
+          "type": "number"
+        },
+        "sigma": {
+          "description": "Scale (> 0) of the untruncated normal, in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Sigma",
+          "type": "number"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lower truncation bound, in the parameter's SI unit; ``None`` means unbounded below.",
+          "title": "Lower"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper truncation bound, in the parameter's SI unit; ``None`` means unbounded above.",
+          "title": "Upper"
+        }
+      },
+      "required": [
+        "mu",
+        "sigma"
+      ],
+      "title": "TruncatedNormal",
+      "type": "object"
+    },
+    "Uniform": {
+      "additionalProperties": false,
+      "description": "Uniform prior on [lower, upper].",
+      "properties": {
+        "kind": {
+          "const": "uniform",
+          "default": "uniform",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "description": "Lower bound, in the parameter's SI unit.",
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "description": "Upper bound (> lower), in the parameter's SI unit.",
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "Uniform",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "fixed": "#/$defs/Fixed",
+      "lognormal": "#/$defs/LogNormal",
+      "loguniform": "#/$defs/LogUniform",
+      "normal": "#/$defs/Normal",
+      "spike_and_slab": "#/$defs/SpikeAndSlab",
+      "truncated_normal": "#/$defs/TruncatedNormal",
+      "uniform": "#/$defs/Uniform"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Fixed"
+    },
+    {
+      "$ref": "#/$defs/Normal"
+    },
+    {
+      "$ref": "#/$defs/LogNormal"
+    },
+    {
+      "$ref": "#/$defs/Uniform"
+    },
+    {
+      "$ref": "#/$defs/LogUniform"
+    },
+    {
+      "$ref": "#/$defs/TruncatedNormal"
+    },
+    {
+      "$ref": "#/$defs/SpikeAndSlab"
+    }
+  ]
+}

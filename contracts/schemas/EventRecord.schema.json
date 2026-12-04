@@ -1,0 +1,509 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:EventRecord",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "ArcLengthInterval": {
+      "additionalProperties": false,
+      "description": "Arc-length interval of an event with its localization sigma; ``s_start_m > s_end_m`` wraps across the line.",
+      "properties": {
+        "s_start_m": {
+          "description": "Arc length at onset [m].",
+          "minimum": 0,
+          "title": "S Start M",
+          "type": "number"
+        },
+        "s_end_m": {
+          "description": "Arc length at offset [m].",
+          "minimum": 0,
+          "title": "S End M",
+          "type": "number"
+        },
+        "sigma_s_m": {
+          "description": "Localization standard deviation along s [m].",
+          "minimum": 0,
+          "title": "Sigma S M",
+          "type": "number"
+        },
+        "lap_length_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lap length [m]; required when the interval wraps across the start line.",
+          "title": "Lap Length M"
+        }
+      },
+      "required": [
+        "s_start_m",
+        "s_end_m",
+        "sigma_s_m"
+      ],
+      "title": "ArcLengthInterval",
+      "type": "object"
+    },
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "Datum": {
+      "description": "Vertical datum of a height or clearance.\n\n``reference_plane`` is the plank top (FIA Z = 0) and is the internal datum. ``plank_bottom`` lies one plank\nthickness lower, so clearance to the plank bottom is ``RH_ref - t_pl`` with ``t_pl`` 5 mm new / 4 mm minimum in\nF2/F3 and 10 mm / 9 mm in F1 (KB ``vehicle-02``, ``vehicle-03``).",
+      "enum": [
+        "reference_plane",
+        "plank_bottom"
+      ],
+      "title": "Datum",
+      "type": "string"
+    },
+    "EventClass": {
+      "description": "Stall-event taxonomy (``docs/architecture.md`` Q4; ``docs/equations.md`` §7).\n\nGrounding is a separate class from floor stall: the FIA oscillation metric \"primarily addresses the issue of\ngrounding\" (KB ``vehicle-12``). ``porpoising_p1`` is smooth negative aero damping; ``porpoising_p2`` is the\nhysteresis-pumped relay limit cycle.",
+      "enum": [
+        "kerb",
+        "bump",
+        "vertical_compression",
+        "braking_dive",
+        "roll",
+        "aero_squat",
+        "grounding_coupled",
+        "porpoising_p1",
+        "porpoising_p2",
+        "unexplained"
+      ],
+      "title": "EventClass",
+      "type": "string"
+    },
+    "EventClassProbability": {
+      "additionalProperties": false,
+      "description": "Posterior probability of one event class.",
+      "properties": {
+        "event_class": {
+          "$ref": "#/$defs/EventClass",
+          "description": "Event class."
+        },
+        "probability": {
+          "description": "Posterior probability of the class.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Probability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "event_class",
+        "probability"
+      ],
+      "title": "EventClassProbability",
+      "type": "object"
+    },
+    "EvidenceGrade": {
+      "description": "Evidence grade carried by every output (``CLAUDE.md``; ``docs/architecture.md`` \"Executive summary\").\n\n- ``A``: laser ride-height channels are present (team laser sensors sample at ~770 Hz, KB ``groundtruth-23``).\n- ``B``: team logger channels such as damper pots, pushrod strain gauges and brake pressure; in F2 extra sensors\n  are logged only to the spec logger after approval (KB ``vehicle-08``).\n- ``C``: public ~3.7 Hz kinematics plus priors (KB ``telemetry-06``, ``telemetry-24``).\n- ``D``: F2/F3 prior-predictive only; no public F2/F3 telemetry exists (KB ``telemetry-22``, ``telemetry-23``).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "EvidenceGrade",
+      "type": "string"
+    },
+    "FloorRegion": {
+      "description": "Floor regions with a hybrid attachment state: left tunnel, right tunnel, front (``docs/equations.md`` §5).",
+      "enum": [
+        "L",
+        "R",
+        "F"
+      ],
+      "title": "FloorRegion",
+      "type": "string"
+    },
+    "HeightEstimate": {
+      "additionalProperties": false,
+      "description": "Posterior summary of a ride height or plank clearance with explicit datum.",
+      "properties": {
+        "mean_m": {
+          "description": "Posterior mean height above the road [m]; negative clearance means contact compression.",
+          "title": "Mean M",
+          "type": "number"
+        },
+        "sigma_m": {
+          "description": "Posterior standard deviation [m].",
+          "minimum": 0,
+          "title": "Sigma M",
+          "type": "number"
+        },
+        "datum": {
+          "$ref": "#/$defs/Datum",
+          "description": "Datum the height is measured from."
+        },
+        "credible_level": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Credible level of ``lower_m``/``upper_m`` (for example 0.9); ``None`` when no band is given.",
+          "title": "Credible Level"
+        },
+        "lower_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lower credible bound [m].",
+          "title": "Lower M"
+        },
+        "upper_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper credible bound [m].",
+          "title": "Upper M"
+        }
+      },
+      "required": [
+        "mean_m",
+        "sigma_m",
+        "datum"
+      ],
+      "title": "HeightEstimate",
+      "type": "object"
+    },
+    "HoleWear": {
+      "additionalProperties": false,
+      "description": "Plank wear accumulated at one designated hole during the event.",
+      "properties": {
+        "hole_id": {
+          "description": "Designated plank hole id from the vehicle pack.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Hole Id",
+          "type": "string"
+        },
+        "wear_depth_m": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Wear depth increment at the hole [m]."
+        }
+      },
+      "required": [
+        "hole_id",
+        "wear_depth_m"
+      ],
+      "title": "HoleWear",
+      "type": "object"
+    },
+    "HysteresisCost": {
+      "additionalProperties": false,
+      "description": "Shapley split of the hysteresis cost over three mechanism replacements (``docs/equations.md`` §7).\n\n- memory: the S->A threshold zeta_r is replaced by zeta_s, keeping the A->S hazard including lambda_0;\n- lag: tau -> 0;\n- intrinsic: lambda_0 -> 0.\n\nEfficiency: memory + lag + intrinsic = total, with the recomputed residual stored in ``efficiency_residual``.",
+      "properties": {
+        "unit": {
+          "const": "N*s",
+          "default": "N*s",
+          "description": "Unit of all cost values (downforce-deficit impulse).",
+          "title": "Unit",
+          "type": "string"
+        },
+        "total": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Total hysteresis cost: severity with all three mechanisms minus severity with all replaced [N*s]."
+        },
+        "memory": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Shapley share of the memory mechanism [N*s]."
+        },
+        "lag": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Shapley share of the convective lag [N*s]."
+        },
+        "intrinsic": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Shapley share of the in-band intrinsic hazard [N*s]."
+        },
+        "efficiency_residual": {
+          "description": "|memory + lag + intrinsic - total| [N*s] as computed by the producer.",
+          "minimum": 0,
+          "title": "Efficiency Residual",
+          "type": "number"
+        }
+      },
+      "required": [
+        "total",
+        "memory",
+        "lag",
+        "intrinsic",
+        "efficiency_residual"
+      ],
+      "title": "HysteresisCost",
+      "type": "object"
+    },
+    "MonteCarloEstimate": {
+      "additionalProperties": false,
+      "description": "Monte Carlo posterior expectation with its Monte Carlo standard error, in the quantity's SI unit.",
+      "properties": {
+        "value": {
+          "description": "Monte Carlo estimate, in the unit of the quantity.",
+          "title": "Value",
+          "type": "number"
+        },
+        "mc_standard_error": {
+          "description": "Monte Carlo standard error of ``value`` (>= 0), in the unit of the quantity.",
+          "minimum": 0,
+          "title": "Mc Standard Error",
+          "type": "number"
+        },
+        "n_samples": {
+          "description": "Number of Monte Carlo (posterior) samples behind the estimate.",
+          "exclusiveMinimum": 0,
+          "title": "N Samples",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "mc_standard_error",
+        "n_samples"
+      ],
+      "title": "MonteCarloEstimate",
+      "type": "object"
+    },
+    "TimePosterior": {
+      "additionalProperties": false,
+      "description": "Posterior summary of an event time: mean, standard deviation and a credible interval.",
+      "properties": {
+        "mean_t_ns": {
+          "description": "Posterior mean time, int64 UTC nanoseconds.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Mean T Ns",
+          "type": "integer"
+        },
+        "sigma_s": {
+          "description": "Posterior standard deviation [s].",
+          "minimum": 0,
+          "title": "Sigma S",
+          "type": "number"
+        },
+        "lower_t_ns": {
+          "description": "Lower credible bound, int64 UTC nanoseconds.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Lower T Ns",
+          "type": "integer"
+        },
+        "upper_t_ns": {
+          "description": "Upper credible bound, int64 UTC nanoseconds.",
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Upper T Ns",
+          "type": "integer"
+        },
+        "credible_level": {
+          "default": 0.9,
+          "description": "Credible level of the interval.",
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Credible Level",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mean_t_ns",
+        "sigma_s",
+        "lower_t_ns",
+        "upper_t_ns"
+      ],
+      "title": "TimePosterior",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A floor-stall (or grounding-coupled) event with onset/offset posteriors, location, severity and costs.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "event_id": {
+      "description": "Event identifier, unique within the session.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "Session identifier.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Model spec that produced the event.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "lap": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Lap number, when known.",
+      "title": "Lap"
+    },
+    "regions": {
+      "description": "Floor regions involved; unique.",
+      "items": {
+        "$ref": "#/$defs/FloorRegion"
+      },
+      "minItems": 1,
+      "title": "Regions",
+      "type": "array"
+    },
+    "event_class": {
+      "$ref": "#/$defs/EventClass",
+      "description": "Most probable event class."
+    },
+    "class_probabilities": {
+      "default": [],
+      "description": "Optional posterior over classes; must include ``event_class`` and sum to at most 1.",
+      "items": {
+        "$ref": "#/$defs/EventClassProbability"
+      },
+      "title": "Class Probabilities",
+      "type": "array"
+    },
+    "onset": {
+      "$ref": "#/$defs/TimePosterior",
+      "description": "Onset time posterior."
+    },
+    "offset": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TimePosterior"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Offset time posterior; ``None`` when the event is still open at the end of the data."
+    },
+    "s_interval": {
+      "$ref": "#/$defs/ArcLengthInterval",
+      "description": "Arc-length interval and localization sigma."
+    },
+    "severity_impulse_ns": {
+      "$ref": "#/$defs/MonteCarloEstimate",
+      "description": "Severity I = integral of (F_A - F) dt [N*s]."
+    },
+    "hysteresis_cost": {
+      "$ref": "#/$defs/HysteresisCost",
+      "description": "Memory / lag / intrinsic split of the hysteresis cost [N*s]."
+    },
+    "min_plank_clearance": {
+      "$ref": "#/$defs/HeightEstimate",
+      "description": "Minimum plank clearance during the event [m], always at the ``plank_bottom`` datum so that negative values mean\ncontact compression; its sigma includes the plank-thickness uncertainty."
+    },
+    "plank_contact_energy_j": {
+      "$ref": "#/$defs/MonteCarloEstimate",
+      "description": "Plank contact (grounding) energy during the event [J], non-negative."
+    },
+    "hole_wear": {
+      "default": [],
+      "description": "Per-hole wear increments; hole ids are unique.",
+      "items": {
+        "$ref": "#/$defs/HoleWear"
+      },
+      "title": "Hole Wear",
+      "type": "array"
+    },
+    "data_tier": {
+      "$ref": "#/$defs/DataTier",
+      "description": "Observation tier of the data behind the event."
+    },
+    "synthetic": {
+      "description": "True when the event comes from synthetic (truth-simulator or otherwise generated) data.",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/EvidenceGrade",
+      "description": "Evidence grade (capped by the tier; synthetic data never claims grade A)."
+    },
+    "in_band_branch_prior_driven": {
+      "description": "True when the in-band attached/stalled branch is driven by the hazard prior (always at T0 and grade D).",
+      "title": "In Band Branch Prior Driven",
+      "type": "boolean"
+    },
+    "provisional": {
+      "description": "True for streaming-derived events; final events come from offline smoothing.",
+      "title": "Provisional",
+      "type": "boolean"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "session_id",
+    "model_id",
+    "regions",
+    "event_class",
+    "onset",
+    "offset",
+    "s_interval",
+    "severity_impulse_ns",
+    "hysteresis_cost",
+    "min_plank_clearance",
+    "plank_contact_energy_j",
+    "data_tier",
+    "synthetic",
+    "grade",
+    "in_band_branch_prior_driven",
+    "provisional"
+  ],
+  "title": "EventRecord",
+  "type": "object"
+}

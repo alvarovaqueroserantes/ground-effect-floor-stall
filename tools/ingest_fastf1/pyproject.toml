@@ -1,0 +1,36 @@
+[project]
+name = "adtfs-ingest-fastf1"
+version = "0.0.1"
+description = "Isolated FastF1 ingestion for AD-TFS (pandas < 3). Exports native car/position streams to Parquet."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastf1==3.8.3",
+    "pandas>=2.2,<3",
+    "numpy>=2.2,<3",
+    "pyarrow>=21",
+]
+
+[project.scripts]
+adtfs-ingest-fastf1 = "adtfs_ingest.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "hypothesis>=6.130",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "network: contacts allowlisted F1 data hosts",
+    "data: requires downloaded datasets under ADTFS_DATA_ROOT",
+    "slow: long-running test",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/adtfs_ingest"]

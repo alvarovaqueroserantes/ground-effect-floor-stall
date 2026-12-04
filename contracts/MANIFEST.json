@@ -1,0 +1,261 @@
+{
+  "contract_version": "1.1.0",
+  "frozen_milestone": "M1",
+  "json_schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+  "regenerate_command": "uv run python -m adtfs.contracts.export",
+  "check_command": "uv run python -m adtfs.contracts.export --check",
+  "schemas": [
+    {
+      "model": "AttributionRecord",
+      "path": "schemas/AttributionRecord.schema.json",
+      "sha256": "3bf9ef4e8ce59d6eec2960538830b0f2792d15dc0f8910418a9d76081d5d2a93",
+      "size_bytes": 10758
+    },
+    {
+      "model": "ChannelMap",
+      "path": "schemas/ChannelMap.schema.json",
+      "sha256": "97f2a09bacb43204b11c7b66b331005f03d2fb1bde67aa9dd9fa935c2584e6f8",
+      "size_bytes": 15195
+    },
+    {
+      "model": "ChannelSpec",
+      "path": "schemas/ChannelSpec.schema.json",
+      "sha256": "bb63d9c9fcea72dee1ab9602fc2ded662229cbbec0135be5ce593f3b85894d5d",
+      "size_bytes": 8826
+    },
+    {
+      "model": "CircularityRegistry",
+      "path": "schemas/CircularityRegistry.schema.json",
+      "sha256": "aa926ef2b6ae688a5bc0d04f92cd84e8b6ff48465206c9906c0b17b2a723a620",
+      "size_bytes": 8830
+    },
+    {
+      "model": "EventRecord",
+      "path": "schemas/EventRecord.schema.json",
+      "sha256": "6e772ce43194786e25634a3c60776a034f3e722082a40ff691c9a1904134bfaa",
+      "size_bytes": 16697
+    },
+    {
+      "model": "FixCard",
+      "path": "schemas/FixCard.schema.json",
+      "sha256": "49516b9f8e9d81d1dc911d3f541badb0c383e91723afa51e41cd15ece0629441",
+      "size_bytes": 11054
+    },
+    {
+      "model": "KBFactRegistry",
+      "path": "schemas/KBFactRegistry.schema.json",
+      "sha256": "eb7bd6432ad3f5bf144afdc9ebe4cb4b7fc02aa0b5260be54386fc011ad79996",
+      "size_bytes": 4640
+    },
+    {
+      "model": "KinematicPosteriorSpec",
+      "path": "schemas/KinematicPosteriorSpec.schema.json",
+      "sha256": "0702ff2ffa0736747a21fa41c6a0e450d9f15e8efa1da532f88adc234faddd04",
+      "size_bytes": 7897
+    },
+    {
+      "model": "LocalizationPosterior",
+      "path": "schemas/LocalizationPosterior.schema.json",
+      "sha256": "4a388e55805996ec732687a535edaad353a5e4c7ff4c39b10b18aab78f85fb05",
+      "size_bytes": 8499
+    },
+    {
+      "model": "ModelSpec",
+      "path": "schemas/ModelSpec.schema.json",
+      "sha256": "ede8ee17816393bb97474a618adb29ec912376d45dd72210ca36fafa53346c5d",
+      "size_bytes": 5223
+    },
+    {
+      "model": "ParameterSpec",
+      "path": "schemas/ParameterSpec.schema.json",
+      "sha256": "2ec5c9f17da167c4800685c40d3314d15a76e94567c0e995477990068acb7f62",
+      "size_bytes": 16662
+    },
+    {
+      "model": "ParetoReport",
+      "path": "schemas/ParetoReport.schema.json",
+      "sha256": "3eca1a0736e170f1500a24d35bb81a37c6584227ac3a9b9e90b22e7772623d8c",
+      "size_bytes": 17048
+    },
+    {
+      "model": "PosteriorStore",
+      "path": "schemas/PosteriorStore.schema.json",
+      "sha256": "088abd7553f782d75e118d267307a86f0dccc7d207ff5ce9cc7d425d148ca447",
+      "size_bytes": 1765
+    },
+    {
+      "model": "Prior",
+      "path": "schemas/Prior.schema.json",
+      "sha256": "c4f424e9083ec004366ed88537b481bf5614c591ad00c74dadf2110952b80a56",
+      "size_bytes": 8567
+    },
+    {
+      "model": "ProvenanceRecord",
+      "path": "schemas/ProvenanceRecord.schema.json",
+      "sha256": "74c4327a404fe0cdea14c2c62252b888dd5c120a0c3cad4ccc2e274cd1656509",
+      "size_bytes": 5058
+    },
+    {
+      "model": "ScenarioConfig",
+      "path": "schemas/ScenarioConfig.schema.json",
+      "sha256": "c7c984363268760192375b20e5deb49797a5aee2660e295f42aaa139fc6ded05",
+      "size_bytes": 9610
+    },
+    {
+      "model": "StreamFrameSpec",
+      "path": "schemas/StreamFrameSpec.schema.json",
+      "sha256": "57773c71e7b1b2adeca724f2bcf9d6e0a51f7e1a62e2dd02ee73f8906bfe0d9a",
+      "size_bytes": 11769
+    },
+    {
+      "model": "StreamOutput",
+      "path": "schemas/StreamOutput.schema.json",
+      "sha256": "466451a73b5ee230dd68caba4688eee39385f7feec5fefdd756573012257ce05",
+      "size_bytes": 14589
+    },
+    {
+      "model": "StreamState",
+      "path": "schemas/StreamState.schema.json",
+      "sha256": "19c65d600e5943827728593b32954e0a330e2fff767ea56089383bbb5815fef6",
+      "size_bytes": 1458
+    },
+    {
+      "model": "SynthWorld",
+      "path": "schemas/SynthWorld.schema.json",
+      "sha256": "ea140a825c4412d9a7921701f06700af7364b1ffa8619fc9e5898822655bf73d",
+      "size_bytes": 1512
+    },
+    {
+      "model": "TrackLookupResult",
+      "path": "schemas/TrackLookupResult.schema.json",
+      "sha256": "e0ee8f8ec30ad3f2ab02c9587efe27588a7d1506fa1b4d57094c76c483fd434d",
+      "size_bytes": 10360
+    },
+    {
+      "model": "VehiclePack",
+      "path": "schemas/VehiclePack.schema.json",
+      "sha256": "860caf65114ab04e3a3ecf9e7aa8229122443aeec55bd04636321893894ca4b0",
+      "size_bytes": 43200
+    }
+  ],
+  "bundle_sha256": "97bcee017e9409ff4c1e982b855e50c0f0ce48307ac4760a3789f2171fab05d8",
+  "source_hash_normalization": "CRLF->LF",
+  "sources": [
+    {
+      "path": "src/adtfs/contracts/__init__.py",
+      "sha256": "913d6fca8089017199ebad58af6f594e9bfadd4142476d979fbbb0e0c85059fb",
+      "size_bytes": 8246
+    },
+    {
+      "path": "src/adtfs/contracts/base.py",
+      "sha256": "c40e362efe3e5815cc281896d30e8197d131b9e60e4cf9c5ffa974a8d47d8848",
+      "size_bytes": 7250
+    },
+    {
+      "path": "src/adtfs/contracts/channels.py",
+      "sha256": "23e5590f664f8dbc8bf8879475c8c4f179d269146f7ef16427bf7e5ecc569b39",
+      "size_bytes": 9421
+    },
+    {
+      "path": "src/adtfs/contracts/decisions.py",
+      "sha256": "1784c94b8fe1f43638638fd7ae0b65661752f9c66e8333c6cc6bc629d6a01239",
+      "size_bytes": 13213
+    },
+    {
+      "path": "src/adtfs/contracts/enums.py",
+      "sha256": "bf000e9c5179e0ea4b91716d9a84f3a8f2f291a0eba52999cfc69d053b3ee5d9",
+      "size_bytes": 22839
+    },
+    {
+      "path": "src/adtfs/contracts/events.py",
+      "sha256": "216ea3f04b3aa4798606b2f74712375b539706d7b871c8114b65547f048b390a",
+      "size_bytes": 13965
+    },
+    {
+      "path": "src/adtfs/contracts/export.py",
+      "sha256": "3a7ccc935ce1659a9d283d6cd03f4b0e1e12119e0bc1afab59742ce04793f24b",
+      "size_bytes": 11463
+    },
+    {
+      "path": "src/adtfs/contracts/frames.py",
+      "sha256": "295bb60027987376936a6ba75d675144e84650cf648d4dd7563c4905e486c004",
+      "size_bytes": 9315
+    },
+    {
+      "path": "src/adtfs/contracts/kinematics.py",
+      "sha256": "7ca53f2ac37a9ff06b20d0c7df443e2ebc690fa77ece87a471a43af3bfba8127",
+      "size_bytes": 6437
+    },
+    {
+      "path": "src/adtfs/contracts/localization.py",
+      "sha256": "faed7916f81f675276246194bd73630a26ee2bebf63e571817af5ad40c75f371",
+      "size_bytes": 8750
+    },
+    {
+      "path": "src/adtfs/contracts/model.py",
+      "sha256": "0e3322f775798152af43b9aa2584449bb4d453485003dea24e16110d5a3770d5",
+      "size_bytes": 3405
+    },
+    {
+      "path": "src/adtfs/contracts/parameters.py",
+      "sha256": "17dace7498fe680c682ae5435a7e40310368dbdb0e112ec645baed644d0b25b1",
+      "size_bytes": 8652
+    },
+    {
+      "path": "src/adtfs/contracts/priors.py",
+      "sha256": "9c13a066645ef7295d222885005a68e7d3ebfaa929833876f024922b742836aa",
+      "size_bytes": 13552
+    },
+    {
+      "path": "src/adtfs/contracts/provenance.py",
+      "sha256": "ecd030a8cb2b135151b0d065f3b7315c0802f3be930566272afc65423b20c2c9",
+      "size_bytes": 3443
+    },
+    {
+      "path": "src/adtfs/contracts/quantities.py",
+      "sha256": "b2717dfbc42ad0743698a75f91ad0bc2be1aea2bc2af9b1e37cf8d5e5c4e2cc3",
+      "size_bytes": 6722
+    },
+    {
+      "path": "src/adtfs/contracts/registries.py",
+      "sha256": "a4a85a3629b9cb950d7ccc91d0e50b10db1268780c011b1ae5f287dd2ed7b235",
+      "size_bytes": 12400
+    },
+    {
+      "path": "src/adtfs/contracts/reserved.py",
+      "sha256": "74bd08bb56b1b2c1086c1d5f7908ae3d9318b52fe3d1ca983af2a055cdb0dc1d",
+      "size_bytes": 2498
+    },
+    {
+      "path": "src/adtfs/contracts/scenario.py",
+      "sha256": "5b23a317a1ec6a6d782ec2241a386fffc48743b954748e17f401913e4fcc2a27",
+      "size_bytes": 8022
+    },
+    {
+      "path": "src/adtfs/contracts/setup_space.py",
+      "sha256": "c48df94fba0b6732e992d169c3c8465d365eeb05daab9a9d5dbde0f8710ae343",
+      "size_bytes": 13224
+    },
+    {
+      "path": "src/adtfs/contracts/stream.py",
+      "sha256": "2f5b6d1bf0b7757a92442a5ab2022b05780d7e01233114b8f822d03c989a0df3",
+      "size_bytes": 10895
+    },
+    {
+      "path": "src/adtfs/contracts/stream_output.py",
+      "sha256": "4d93ad10bfe46a1c1c25449d864caf62250f738715eb96de3d665eb84f98ede2",
+      "size_bytes": 7284
+    },
+    {
+      "path": "src/adtfs/contracts/track.py",
+      "sha256": "e268f02aff850177fc1667abbac3c0690bc574c3a2a06a1ef5560563bd8f39fb",
+      "size_bytes": 8231
+    },
+    {
+      "path": "src/adtfs/contracts/vehicle.py",
+      "sha256": "0d880fffaa87295d873b9f2e0e849bc51eca8c9c04fc3a2ce1ef72d8e07510d3",
+      "size_bytes": 21878
+    }
+  ],
+  "sources_bundle_sha256": "58ea8fa509fcee2fc905c6e4b3d70100dd731c67893b677e88499a42ce5075d5"
+}

@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:ChannelSpec",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "Corner": {
+      "description": "Wheel corner: front-left, front-right, rear-left, rear-right.",
+      "enum": [
+        "fl",
+        "fr",
+        "rl",
+        "rr"
+      ],
+      "title": "Corner",
+      "type": "string"
+    },
+    "IsoAxis": {
+      "description": "ISO 8855 vehicle axis: x forward, y left, z up.",
+      "enum": [
+        "x",
+        "y",
+        "z"
+      ],
+      "title": "IsoAxis",
+      "type": "string"
+    },
+    "IsoPoint": {
+      "additionalProperties": false,
+      "description": "Point in the ISO 8855 vehicle frame (x forward, y left, z up), metres.",
+      "properties": {
+        "x_m": {
+          "description": "Longitudinal coordinate, positive forward [m].",
+          "title": "X M",
+          "type": "number"
+        },
+        "y_m": {
+          "description": "Lateral coordinate, positive to the left [m].",
+          "title": "Y M",
+          "type": "number"
+        },
+        "z_m": {
+          "description": "Vertical coordinate, positive up; z = 0 on the reference plane [m].",
+          "title": "Z M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x_m",
+        "y_m",
+        "z_m"
+      ],
+      "title": "IsoPoint",
+      "type": "object"
+    },
+    "SensorInstallation": {
+      "additionalProperties": false,
+      "description": "Installation metadata of the sensor behind a channel (location, motion ratio, calibration, approval).",
+      "properties": {
+        "sensor_type": {
+          "$ref": "#/$defs/SensorType",
+          "description": "Physical sensor type."
+        },
+        "location_iso_m": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IsoPoint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sensor position in the ISO 8855 vehicle frame [m]; ``None`` when unknown or not applicable."
+        },
+        "corner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Corner"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wheel corner the sensor belongs to, for corner sensors such as damper pots and wheel speeds."
+        },
+        "measurement_axis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IsoAxis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO axis measured after sign mapping, for directional sensors such as accelerometers."
+        },
+        "motion_ratio": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sensor travel per unit wheel vertical travel at static ride height (dimensionless); convert manual values to\nthis convention at load time.",
+          "title": "Motion Ratio"
+        },
+        "calibration_ref": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to the calibration record behind ``scale`` and ``offset``.",
+          "title": "Calibration Ref"
+        },
+        "approval_ref": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Approval reference for an additional sensor (F2 TR Art. 8.4.7).",
+          "title": "Approval Ref"
+        },
+        "notes": {
+          "default": "",
+          "description": "Installation notes as documented for the Art. 8.4.7 approval (mounting, orientation, filtering).",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sensor_type"
+      ],
+      "title": "SensorInstallation",
+      "type": "object"
+    },
+    "SensorType": {
+      "description": "Physical sensor behind a logged channel (F2 TR Art. 8.4.7-8.4.15 allow approved extra sensors, pushrod-end\nstrain gauges and a pitot tube, KB ``vehicle-08`` and its verifier-added note).",
+      "enum": [
+        "damper_potentiometer",
+        "pushrod_strain_gauge",
+        "brake_pressure",
+        "laser_ride_height",
+        "accelerometer",
+        "gyroscope",
+        "wheel_speed",
+        "gps",
+        "pitot",
+        "steering_angle",
+        "throttle_position",
+        "engine_speed",
+        "gear",
+        "lap_beacon",
+        "ecu_computed",
+        "simulator_output",
+        "other"
+      ],
+      "title": "SensorType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Mapping of one source channel onto a canonical SI channel: ``si = sign * (scale * raw + offset)``.",
+  "properties": {
+    "canonical_name": {
+      "description": "Canonical channel name used downstream (e.g. ``speed``, ``damper_fl``, ``brake_pressure_front``).",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Canonical Name",
+      "type": "string"
+    },
+    "source_name": {
+      "description": "Channel or column name in the source export.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Source Name",
+      "type": "string"
+    },
+    "source_label": {
+      "default": "main",
+      "description": "Native stream (time base) of the channel, e.g. ``car`` or ``pos`` for FastF1; streams are asynchronous.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Source Label",
+      "type": "string"
+    },
+    "unit": {
+      "description": "SI unit after conversion.",
+      "maxLength": 64,
+      "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+      "title": "Unit",
+      "type": "string"
+    },
+    "source_unit": {
+      "anyOf": [
+        {
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Unit as written in the source (informational, e.g. ``km/h`` or ``1/10 m``).",
+      "title": "Source Unit"
+    },
+    "scale": {
+      "default": 1.0,
+      "description": "Multiplier from source units to SI (non-zero).",
+      "title": "Scale",
+      "type": "number"
+    },
+    "offset": {
+      "default": 0.0,
+      "description": "Offset added after scaling, in SI units before the sign is applied.",
+      "title": "Offset",
+      "type": "number"
+    },
+    "sign": {
+      "default": 1,
+      "description": "Sign mapping onto the ISO 8855 convention (e.g. -1 for FIA Y to ISO y).",
+      "enum": [
+        1,
+        -1
+      ],
+      "title": "Sign",
+      "type": "integer"
+    },
+    "nominal_rate_hz": {
+      "description": "Nominal (documented, not measured) sample rate [Hz]; estimators must use the actual time stamps, and the\nmodel-generated boundary comes from the measured per-session cadence, never from this value (ADR-0012).",
+      "exclusiveMinimum": 0,
+      "title": "Nominal Rate Hz",
+      "type": "number"
+    },
+    "discrete": {
+      "default": false,
+      "description": "True for discrete-valued channels (gear, DRS, on/off brake) that must not be interpolated.",
+      "title": "Discrete",
+      "type": "boolean"
+    },
+    "anti_alias_cutoff_hz": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Cut-off of the logger's anti-alias filter [Hz]; ``None`` when unknown or absent.",
+      "title": "Anti Alias Cutoff Hz"
+    },
+    "sensor": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SensorInstallation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Sensor installation metadata; ``None`` for derived or feed-provided channels."
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes (e.g. error codes to mask).",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_name",
+    "source_name",
+    "unit",
+    "nominal_rate_hz"
+  ],
+  "title": "ChannelSpec",
+  "type": "object"
+}

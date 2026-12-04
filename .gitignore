@@ -1,0 +1,50 @@
+# Python environments and caches
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+.numba_cache/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+
+# Data, CFD fields, checkpoints and heavy artifacts live under ADTFS_DATA_ROOT (outside the repo)
+/data/
+/outputs/
+/checkpoints/
+*.parquet
+*.zarr/
+*.npz
+*.h5
+*.vtk
+*.vtu
+*.ld
+*.ldx
+*.pkl
+*.pickle
+*.ibt
+
+# Media renders (published separately)
+video/media/
+*.mp4
+*.webm
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Transient worktrees are created outside the repo (..\adtfs-wt\); never commit them
+adtfs-wt/

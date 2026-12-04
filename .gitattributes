@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+# User inputs must stay byte-identical (instructions.md has CRLF endings; ADR-0011 decision 5)
+instructions.md -text
+sources.md -text
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary artifacts
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+*.mp4 binary
+*.webm binary
+*.parquet binary
+*.npy binary
+*.npz binary
+*.woff2 binary

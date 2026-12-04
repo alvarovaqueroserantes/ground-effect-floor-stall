@@ -1,0 +1,5 @@
+#!/bin/sh
+# Push is allowed (policy changed 2026-09-16 at the owner's explicit request; see CLAUDE.md "Git rules").
+# This hook is intentionally a no-op placeholder: it exists so a future policy change can add checks here
+# (e.g. branch/account guards) without first having to re-wire core.hooksPath.
+exit 0

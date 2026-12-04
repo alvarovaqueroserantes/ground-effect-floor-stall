@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:SynthWorld",
+  "x-contract-version": "1.1.0",
+  "additionalProperties": false,
+  "description": "Reserved stub (S1, milestone M3, red team): a hashed truth-simulator world configuration.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "reserved": {
+      "const": true,
+      "default": true,
+      "description": "Marker: the payload is defined at milestone M3 by the red team.",
+      "title": "Reserved",
+      "type": "boolean"
+    },
+    "reserved_for": {
+      "const": "M3",
+      "default": "M3",
+      "description": "Milestone that defines the payload.",
+      "title": "Reserved For",
+      "type": "string"
+    },
+    "world_id": {
+      "description": "World identifier.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "World Id",
+      "type": "string"
+    },
+    "config_sha256": {
+      "description": "SHA-256 of the world configuration file (hashed worlds, ``docs/roadmap.md`` M3).",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Config Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "world_id",
+    "config_sha256"
+  ],
+  "title": "SynthWorld",
+  "type": "object"
+}

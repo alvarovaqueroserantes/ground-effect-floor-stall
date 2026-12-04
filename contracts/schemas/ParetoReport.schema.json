@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:ParetoReport",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "EvidenceGrade": {
+      "description": "Evidence grade carried by every output (``CLAUDE.md``; ``docs/architecture.md`` \"Executive summary\").\n\n- ``A``: laser ride-height channels are present (team laser sensors sample at ~770 Hz, KB ``groundtruth-23``).\n- ``B``: team logger channels such as damper pots, pushrod strain gauges and brake pressure; in F2 extra sensors\n  are logged only to the spec logger after approval (KB ``vehicle-08``).\n- ``C``: public ~3.7 Hz kinematics plus priors (KB ``telemetry-06``, ``telemetry-24``).\n- ``D``: F2/F3 prior-predictive only; no public F2/F3 telemetry exists (KB ``telemetry-22``, ``telemetry-23``).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "EvidenceGrade",
+      "type": "string"
+    },
+    "HoleWearConstraint": {
+      "additionalProperties": false,
+      "description": "Per-hole plank-wear constraint estimate for one candidate.",
+      "properties": {
+        "hole_id": {
+          "description": "Designated plank hole id from the vehicle pack.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Hole Id",
+          "type": "string"
+        },
+        "probability_below_minimum": {
+          "$ref": "#/$defs/ProbabilityEstimate",
+          "description": "P(plank thickness at the hole < minimum legal thickness) over the analysed stint."
+        }
+      },
+      "required": [
+        "hole_id",
+        "probability_below_minimum"
+      ],
+      "title": "HoleWearConstraint",
+      "type": "object"
+    },
+    "KerbAdvice": {
+      "additionalProperties": false,
+      "description": "Per-kerb driving advice, allowed only at grade B or better.",
+      "properties": {
+        "kerb_segment_id": {
+          "description": "Kerb segment id from the track twin.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Kerb Segment Id",
+          "type": "string"
+        },
+        "recommendation": {
+          "$ref": "#/$defs/KerbRecommendation",
+          "description": "Advice."
+        },
+        "stall_risk_change_ns": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Change of CVaR stall severity when following the advice [N*s]."
+        }
+      },
+      "required": [
+        "kerb_segment_id",
+        "recommendation",
+        "stall_risk_change_ns"
+      ],
+      "title": "KerbAdvice",
+      "type": "object"
+    },
+    "KerbRecommendation": {
+      "description": "Per-kerb driving advice; only emitted at grade B or better (``docs/architecture.md`` Q4).",
+      "enum": [
+        "avoid",
+        "allowed"
+      ],
+      "title": "KerbRecommendation",
+      "type": "string"
+    },
+    "Legality": {
+      "description": "Legality of a setup setting: within a verified legal catalogue, within the placeholder catalogue used until the\nDallara user manuals arrive (``docs/architecture.md`` \"Honest limitations\"), or illegal.",
+      "enum": [
+        "legal",
+        "legal_placeholder_catalogue",
+        "illegal"
+      ],
+      "title": "Legality",
+      "type": "string"
+    },
+    "LeverSetting": {
+      "additionalProperties": false,
+      "description": "A setting of one lever: a number for continuous/integer levers or a catalogue entry id.",
+      "properties": {
+        "lever": {
+          "description": "Name of the lever in the pack's setup space.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Lever",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Numeric setting in the lever unit; mutually exclusive with ``entry_id``.",
+          "title": "Value"
+        },
+        "entry_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Catalogue entry id; mutually exclusive with ``value``.",
+          "title": "Entry Id"
+        }
+      },
+      "required": [
+        "lever"
+      ],
+      "title": "LeverSetting",
+      "type": "object"
+    },
+    "MemorylessCandidateResult": {
+      "additionalProperties": false,
+      "description": "Result of one candidate when the floor model is replaced by a memoryless (static) map.",
+      "properties": {
+        "candidate_id": {
+          "description": "Candidate identifier from the report.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "p_pareto": {
+          "$ref": "#/$defs/ProbabilityEstimate",
+          "description": "Pareto-membership probability under the memoryless map."
+        },
+        "cvar_stall_severity_ns": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "CVaR of stall severity under the memoryless map [N*s]."
+        }
+      },
+      "required": [
+        "candidate_id",
+        "p_pareto",
+        "cvar_stall_severity_ns"
+      ],
+      "title": "MemorylessCandidateResult",
+      "type": "object"
+    },
+    "MemorylessComparison": {
+      "additionalProperties": false,
+      "description": "Same Pareto analysis with a memoryless floor map, for every candidate of the report.",
+      "properties": {
+        "baseline_model_id": {
+          "description": "Model spec of the memoryless map.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Baseline Model Id",
+          "type": "string"
+        },
+        "candidates": {
+          "description": "Per-candidate results; ids are unique.",
+          "items": {
+            "$ref": "#/$defs/MemorylessCandidateResult"
+          },
+          "minItems": 1,
+          "title": "Candidates",
+          "type": "array"
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text summary of the differences.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "baseline_model_id",
+        "candidates"
+      ],
+      "title": "MemorylessComparison",
+      "type": "object"
+    },
+    "MonteCarloEstimate": {
+      "additionalProperties": false,
+      "description": "Monte Carlo posterior expectation with its Monte Carlo standard error, in the quantity's SI unit.",
+      "properties": {
+        "value": {
+          "description": "Monte Carlo estimate, in the unit of the quantity.",
+          "title": "Value",
+          "type": "number"
+        },
+        "mc_standard_error": {
+          "description": "Monte Carlo standard error of ``value`` (>= 0), in the unit of the quantity.",
+          "minimum": 0,
+          "title": "Mc Standard Error",
+          "type": "number"
+        },
+        "n_samples": {
+          "description": "Number of Monte Carlo (posterior) samples behind the estimate.",
+          "exclusiveMinimum": 0,
+          "title": "N Samples",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "mc_standard_error",
+        "n_samples"
+      ],
+      "title": "MonteCarloEstimate",
+      "type": "object"
+    },
+    "ObjectiveKind": {
+      "description": "Decision objectives (``docs/equations.md`` §7): J_DF = E[mean F_z] and J_R = CVaR_alpha(I) are mandatory.",
+      "enum": [
+        "mean_downforce",
+        "cvar_stall_severity",
+        "expected_stall_count",
+        "lap_time_proxy"
+      ],
+      "title": "ObjectiveKind",
+      "type": "string"
+    },
+    "ObjectiveValue": {
+      "additionalProperties": false,
+      "description": "Monte Carlo estimate of one objective for one candidate.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ObjectiveKind",
+          "description": "Objective kind."
+        },
+        "estimate": {
+          "$ref": "#/$defs/MonteCarloEstimate",
+          "description": "Posterior expectation (or CVaR) with Monte Carlo standard error, in the objective's unit."
+        }
+      },
+      "required": [
+        "kind",
+        "estimate"
+      ],
+      "title": "ObjectiveValue",
+      "type": "object"
+    },
+    "ParetoCandidate": {
+      "additionalProperties": false,
+      "description": "A legal setup candidate with its objectives, Pareto-membership probability and wear constraints.",
+      "properties": {
+        "candidate_id": {
+          "description": "Candidate identifier, unique within the report.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "settings": {
+          "description": "Lever settings defining the candidate; levers are unique.",
+          "items": {
+            "$ref": "#/$defs/LeverSetting"
+          },
+          "minItems": 1,
+          "title": "Settings",
+          "type": "array"
+        },
+        "objective_values": {
+          "description": "One value per report objective.",
+          "items": {
+            "$ref": "#/$defs/ObjectiveValue"
+          },
+          "title": "Objective Values",
+          "type": "array"
+        },
+        "p_pareto": {
+          "$ref": "#/$defs/ProbabilityEstimate",
+          "description": "Probability of Pareto membership under posterior resampling with common random numbers."
+        },
+        "wear": {
+          "description": "Per-hole wear constraint estimates; holes are unique.",
+          "items": {
+            "$ref": "#/$defs/HoleWearConstraint"
+          },
+          "minItems": 1,
+          "title": "Wear",
+          "type": "array"
+        },
+        "legality": {
+          "$ref": "#/$defs/Legality",
+          "description": "Legality of the candidate; illegal candidates are not allowed in a report."
+        }
+      },
+      "required": [
+        "candidate_id",
+        "settings",
+        "objective_values",
+        "p_pareto",
+        "wear",
+        "legality"
+      ],
+      "title": "ParetoCandidate",
+      "type": "object"
+    },
+    "ParetoObjective": {
+      "additionalProperties": false,
+      "description": "An objective of the Pareto analysis; sense and unit follow the objective kind.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ObjectiveKind",
+          "description": "Objective kind."
+        },
+        "unit": {
+          "description": "Unit of objective values (``N`` mean downforce, ``N*s`` CVaR severity, ``1`` stall count, ``s`` lap time).",
+          "maxLength": 64,
+          "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "unit"
+      ],
+      "title": "ParetoObjective",
+      "type": "object"
+    },
+    "ProbabilityEstimate": {
+      "additionalProperties": false,
+      "description": "Monte Carlo estimate of a probability with its Monte Carlo standard error (dimensionless).",
+      "properties": {
+        "value": {
+          "description": "Estimated probability in [0, 1].",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        },
+        "mc_standard_error": {
+          "description": "Monte Carlo standard error of ``value`` (>= 0).",
+          "minimum": 0,
+          "title": "Mc Standard Error",
+          "type": "number"
+        },
+        "n_samples": {
+          "description": "Number of Monte Carlo (posterior) samples behind the estimate.",
+          "exclusiveMinimum": 0,
+          "title": "N Samples",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "mc_standard_error",
+        "n_samples"
+      ],
+      "title": "ProbabilityEstimate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Risk-calibrated Pareto analysis of legal setup candidates for one pack, model and circuit.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "report_id": {
+      "description": "Report identifier.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "pack_id": {
+      "description": "Vehicle pack.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Model spec used for the analysis.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "circuit_id": {
+      "description": "Circuit identifier.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Circuit Id",
+      "type": "string"
+    },
+    "objectives": {
+      "description": "Objectives; must include ``mean_downforce`` and ``cvar_stall_severity``.",
+      "items": {
+        "$ref": "#/$defs/ParetoObjective"
+      },
+      "minItems": 2,
+      "title": "Objectives",
+      "type": "array"
+    },
+    "cvar_alpha": {
+      "description": "CVaR level alpha of the stall-severity objective (e.g. 0.9).",
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Cvar Alpha",
+      "type": "number"
+    },
+    "wear_violation_epsilon": {
+      "description": "Allowed probability epsilon of violating the minimum plank thickness at any hole.",
+      "exclusiveMaximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Wear Violation Epsilon",
+      "type": "number"
+    },
+    "candidates": {
+      "description": "Legal candidates; ids are unique.",
+      "items": {
+        "$ref": "#/$defs/ParetoCandidate"
+      },
+      "minItems": 1,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "memoryless_comparison": {
+      "$ref": "#/$defs/MemorylessComparison",
+      "description": "Comparison with a memoryless floor map over the same candidates."
+    },
+    "data_tier": {
+      "$ref": "#/$defs/DataTier",
+      "description": "Observation tier of the data behind the analysis."
+    },
+    "synthetic": {
+      "description": "True when the analysis comes from synthetic (truth-simulator or otherwise generated) data.",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/EvidenceGrade",
+      "description": "Evidence grade of the analysis (capped by the tier; synthetic data never claims grade A)."
+    },
+    "kerb_advice_suppressed": {
+      "description": "True when kerb advice is withheld; mandatory below grade B (judged on the tier-capped grade).",
+      "title": "Kerb Advice Suppressed",
+      "type": "boolean"
+    },
+    "kerb_advice": {
+      "default": [],
+      "description": "Kerb advice; empty when suppressed.",
+      "items": {
+        "$ref": "#/$defs/KerbAdvice"
+      },
+      "title": "Kerb Advice",
+      "type": "array"
+    },
+    "catalogue_placeholder": {
+      "description": "True when the setup space still uses placeholder catalogues.",
+      "title": "Catalogue Placeholder",
+      "type": "boolean"
+    },
+    "n_posterior_samples": {
+      "description": "Posterior samples used for the Monte Carlo estimates.",
+      "exclusiveMinimum": 0,
+      "title": "N Posterior Samples",
+      "type": "integer"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "report_id",
+    "pack_id",
+    "model_id",
+    "circuit_id",
+    "objectives",
+    "cvar_alpha",
+    "wear_violation_epsilon",
+    "candidates",
+    "memoryless_comparison",
+    "data_tier",
+    "synthetic",
+    "grade",
+    "kerb_advice_suppressed",
+    "catalogue_placeholder",
+    "n_posterior_samples"
+  ],
+  "title": "ParetoReport",
+  "type": "object"
+}

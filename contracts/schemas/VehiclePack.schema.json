@@ -1,0 +1,1268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:VehiclePack",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "Axle": {
+      "description": "Axle a setup lever acts on.",
+      "enum": [
+        "front",
+        "rear"
+      ],
+      "title": "Axle",
+      "type": "string"
+    },
+    "CatalogueDomain": {
+      "additionalProperties": false,
+      "description": "Lever restricted to the entries of a discrete supplier catalogue.",
+      "properties": {
+        "kind": {
+          "const": "catalogue",
+          "default": "catalogue",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "catalogue_id": {
+          "description": "Id of the :class:`DiscreteCatalogue` in the same setup space.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Catalogue Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalogue_id"
+      ],
+      "title": "CatalogueDomain",
+      "type": "object"
+    },
+    "CatalogueEntry": {
+      "additionalProperties": false,
+      "description": "One supplier catalogue item: spring, torsion bar, bump rubber, damper valve, ARB blade or wing configuration.",
+      "properties": {
+        "entry_id": {
+          "description": "Entry id, unique within its catalogue.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "Human-readable label, e.g. the supplier part name.",
+          "title": "Label",
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          },
+          "minItems": 1,
+          "description": "Physical properties of the entry (e.g. rate in N/m, free gap in m), each with prior, source and status.",
+          "title": "Properties"
+        }
+      },
+      "required": [
+        "entry_id",
+        "properties"
+      ],
+      "title": "CatalogueEntry",
+      "type": "object"
+    },
+    "ContinuousDomain": {
+      "additionalProperties": false,
+      "description": "Continuous lever range [lower, upper] in the lever's SI unit, with an optional adjustment step.",
+      "properties": {
+        "kind": {
+          "const": "continuous",
+          "default": "continuous",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "description": "Lowest legal setting, in the lever unit (e.g. the minimum tyre pressure in Pa).",
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "description": "Highest legal setting (> lower), in the lever unit.",
+          "title": "Upper",
+          "type": "number"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Adjustment resolution, in the lever unit; ``None`` for effectively continuous adjustment.",
+          "title": "Step"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "ContinuousDomain",
+      "type": "object"
+    },
+    "Datum": {
+      "description": "Vertical datum of a height or clearance.\n\n``reference_plane`` is the plank top (FIA Z = 0) and is the internal datum. ``plank_bottom`` lies one plank\nthickness lower, so clearance to the plank bottom is ``RH_ref - t_pl`` with ``t_pl`` 5 mm new / 4 mm minimum in\nF2/F3 and 10 mm / 9 mm in F1 (KB ``vehicle-02``, ``vehicle-03``).",
+      "enum": [
+        "reference_plane",
+        "plank_bottom"
+      ],
+      "title": "Datum",
+      "type": "string"
+    },
+    "DiscreteCatalogue": {
+      "additionalProperties": false,
+      "description": "A discrete catalogue of legal parts or configurations for one lever kind.",
+      "properties": {
+        "catalogue_id": {
+          "description": "Catalogue id, unique within the setup space.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Catalogue Id",
+          "type": "string"
+        },
+        "lever_kind": {
+          "$ref": "#/$defs/SetupLeverKind",
+          "description": "Kind of lever this catalogue serves."
+        },
+        "entries": {
+          "description": "Legal entries.",
+          "items": {
+            "$ref": "#/$defs/CatalogueEntry"
+          },
+          "minItems": 1,
+          "title": "Entries",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/ParameterStatus",
+          "description": "Status of the catalogue as a whole (``placeholder`` until the supplier manual is available)."
+        },
+        "provenance_class": {
+          "$ref": "#/$defs/ProvenanceClass",
+          "description": "Provenance class of the catalogue."
+        },
+        "kb_fact_ids": {
+          "default": [],
+          "description": "Knowledge-base fact ids supporting the catalogue.",
+          "items": {
+            "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+            "type": "string"
+          },
+          "title": "Kb Fact Ids",
+          "type": "array"
+        },
+        "regulation_ref": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Regulation article that makes the catalogue binding (e.g. F2 TR Art. 10.3).",
+          "title": "Regulation Ref"
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text notes; mandatory explanation for placeholders.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalogue_id",
+        "lever_kind",
+        "entries",
+        "status",
+        "provenance_class"
+      ],
+      "title": "DiscreteCatalogue",
+      "type": "object"
+    },
+    "FiaFrameConversion": {
+      "additionalProperties": false,
+      "description": "Placement of the FIA datum planes in the ISO 8855 frame of a vehicle pack.\n\nEach placed datum is a parameter named ``xa_origin_x``, ``xf_origin_x`` or ``xr_origin_x`` holding the ISO x\ncoordinate [m] of the plane with its status, prior and sources. Conversions use the nominal placement; consumers\nthat propagate uncertainty sample the placement prior once per datum (positions measured from one datum share its\nerror).",
+      "properties": {
+        "origin_description": {
+          "description": "Where the ISO origin lies, e.g. front wheel centre-line plane x car centre plane x reference plane, and which\ndatum origins are assumed.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Origin Description",
+          "type": "string"
+        },
+        "xa_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParameterSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO x placement of the FIA ``XA`` datum plane [m] (name ``xa_origin_x``); ``None`` when not placed."
+        },
+        "xf_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParameterSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO x placement of the FIA ``XF`` datum plane [m] (name ``xf_origin_x``); ``None`` when not placed."
+        },
+        "xr_origin": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ParameterSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO x placement of the FIA ``XR`` datum plane [m] (name ``xr_origin_x``); ``None`` when not placed."
+        }
+      },
+      "required": [
+        "origin_description"
+      ],
+      "title": "FiaFrameConversion",
+      "type": "object"
+    },
+    "FiaLongitudinalDatum": {
+      "description": "Transverse datum planes from which FIA X coordinates are measured (``docs/architecture.md`` §5 item 12).\n\nRegulations quote positions such as plank extents \"XF=480 to XR=-434\" (KB ``vehicle-03``).",
+      "enum": [
+        "XA",
+        "XF",
+        "XR"
+      ],
+      "title": "FiaLongitudinalDatum",
+      "type": "string"
+    },
+    "FiaPoint": {
+      "additionalProperties": false,
+      "description": "Point in the FIA regulation frame (X rearward, Y to the car's right, Z up), metres.",
+      "properties": {
+        "x_datum": {
+          "$ref": "#/$defs/FiaLongitudinalDatum",
+          "description": "Transverse datum plane from which ``x_m`` is measured."
+        },
+        "x_m": {
+          "description": "FIA X coordinate from ``x_datum``, positive rearward [m].",
+          "title": "X M",
+          "type": "number"
+        },
+        "y_m": {
+          "description": "FIA Y coordinate, positive to the car's right [m].",
+          "title": "Y M",
+          "type": "number"
+        },
+        "z_m": {
+          "default": 0.0,
+          "description": "FIA Z coordinate above the reference plane [m].",
+          "title": "Z M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x_datum",
+        "x_m",
+        "y_m"
+      ],
+      "title": "FiaPoint",
+      "type": "object"
+    },
+    "Fixed": {
+      "additionalProperties": false,
+      "description": "Degenerate prior: a point mass at ``value`` (the parameter is treated as known).",
+      "properties": {
+        "kind": {
+          "const": "fixed",
+          "default": "fixed",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "description": "Point value, in the parameter's SI unit.",
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Fixed",
+      "type": "object"
+    },
+    "GroundCondition": {
+      "description": "Ground simulation behind a value derived from CFD, wind-tunnel or literature aero evidence.\n\nStationary-ground tests can shift or reverse attitude sensitivities (KB ``aero-13``, unverifiable; ``src-aero-18``,\nunchecked). Every parameter states it, so CFD- or wind-tunnel-derived literature values whose ground simulation is\nnot reported are classified ``unknown`` instead of silently unclassified (G1, ``docs/validation_gates.md``).\n\n- ``moving``: moving ground (or a real road); ``fixed``: stationary ground;\n- ``unknown``: aero evidence whose ground simulation is not reported;\n- ``not_applicable``: the value is not aero evidence (regulation dimensions, masses, placeholders without data).",
+      "enum": [
+        "moving",
+        "fixed",
+        "unknown",
+        "not_applicable"
+      ],
+      "title": "GroundCondition",
+      "type": "string"
+    },
+    "IntegerDomain": {
+      "additionalProperties": false,
+      "description": "Integer lever positions lower..upper inclusive (e.g. damper clicks); dimensionless.",
+      "properties": {
+        "kind": {
+          "const": "integer",
+          "default": "integer",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "description": "Lowest legal position.",
+          "title": "Lower",
+          "type": "integer"
+        },
+        "upper": {
+          "description": "Highest legal position (> lower).",
+          "title": "Upper",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "IntegerDomain",
+      "type": "object"
+    },
+    "LogNormal": {
+      "additionalProperties": false,
+      "description": "Log-normal prior: ln(x) ~ N(mu_log, sigma_log^2) with x in the parameter's SI unit; support (0, inf).",
+      "properties": {
+        "kind": {
+          "const": "lognormal",
+          "default": "lognormal",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mu_log": {
+          "description": "Mean of ln(x), with x in the parameter's SI unit (dimensionless).",
+          "title": "Mu Log",
+          "type": "number"
+        },
+        "sigma_log": {
+          "description": "Standard deviation of ln(x) (> 0, dimensionless).",
+          "exclusiveMinimum": 0,
+          "title": "Sigma Log",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mu_log",
+        "sigma_log"
+      ],
+      "title": "LogNormal",
+      "type": "object"
+    },
+    "LogUniform": {
+      "additionalProperties": false,
+      "description": "Log-uniform prior on [lower, upper] with 0 < lower < upper (density proportional to 1/x).",
+      "properties": {
+        "kind": {
+          "const": "loguniform",
+          "default": "loguniform",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "description": "Lower bound (> 0), in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "description": "Upper bound (> lower), in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "LogUniform",
+      "type": "object"
+    },
+    "Normal": {
+      "additionalProperties": false,
+      "description": "Gaussian prior N(mu, sigma^2).",
+      "properties": {
+        "kind": {
+          "const": "normal",
+          "default": "normal",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mu": {
+          "description": "Mean, in the parameter's SI unit.",
+          "title": "Mu",
+          "type": "number"
+        },
+        "sigma": {
+          "description": "Standard deviation (> 0), in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Sigma",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mu",
+        "sigma"
+      ],
+      "title": "Normal",
+      "type": "object"
+    },
+    "PackRole": {
+      "description": "Role of a vehicle pack (``CLAUDE.md`` \"Mission\"; ADR-0006).\n\nF2 2024 and F3 2025 are primary; F1 packs are a validation bench only; the GP2/F2-2018 pack is a\nliterature-trend diagnostic reference.",
+      "enum": [
+        "primary",
+        "validation_bench",
+        "reference_diagnostic"
+      ],
+      "title": "PackRole",
+      "type": "string"
+    },
+    "ParameterSpec": {
+      "additionalProperties": false,
+      "description": "A scalar model parameter in SI units with its prior, sources, status, provenance class and ground condition.\n\nExactly one of ``value`` and ``prior`` is given. Consistency rules enforced at construction:\n\n- ``fixed_by_regulation`` needs provenance ``regulation`` and a ``regulation_ref``;\n- ``official`` needs provenance ``official_spec`` or ``regulation``;\n- ``placeholder`` status and ``placeholder`` provenance imply each other, and a placeholder explains itself in\n  ``notes``;\n- ``calibrated`` needs a ``calibration_ref``;\n- every non-placeholder parameter cites at least one source (KB fact id, regulation article, ADR or calibration\n  record);\n- the ground condition is allowed by the provenance class (CFD and wind-tunnel classes fix it, regulation values\n  are ``not_applicable``);\n- a parameter with a ``datum`` is a height and must be in metres; a ``station`` names a longitudinal location and\n  is only meaningful for lengths in metres.",
+      "properties": {
+        "name": {
+          "description": "Unique snake_case parameter name within its pack or catalogue entry.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "unit": {
+          "description": "SI unit of the value and of the prior (``1`` for dimensionless).",
+          "maxLength": 64,
+          "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Known value in ``unit``; mutually exclusive with ``prior``.",
+          "title": "Value"
+        },
+        "prior": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "fixed": "#/$defs/Fixed",
+                  "lognormal": "#/$defs/LogNormal",
+                  "loguniform": "#/$defs/LogUniform",
+                  "normal": "#/$defs/Normal",
+                  "spike_and_slab": "#/$defs/SpikeAndSlab",
+                  "truncated_normal": "#/$defs/TruncatedNormal",
+                  "uniform": "#/$defs/Uniform"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Fixed"
+                },
+                {
+                  "$ref": "#/$defs/Normal"
+                },
+                {
+                  "$ref": "#/$defs/LogNormal"
+                },
+                {
+                  "$ref": "#/$defs/Uniform"
+                },
+                {
+                  "$ref": "#/$defs/LogUniform"
+                },
+                {
+                  "$ref": "#/$defs/TruncatedNormal"
+                },
+                {
+                  "$ref": "#/$defs/SpikeAndSlab"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Prior distribution in ``unit``; mutually exclusive with ``value``.",
+          "title": "Prior"
+        },
+        "kb_fact_ids": {
+          "default": [],
+          "description": "Knowledge-base fact ids supporting the value or prior (``docs/knowledge_base.md``).",
+          "items": {
+            "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+            "type": "string"
+          },
+          "title": "Kb Fact Ids",
+          "type": "array"
+        },
+        "regulation_ref": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Regulation article supporting the value, e.g. ``F2 TR 2025 Iss.3 Art. 3.2.2``.",
+          "title": "Regulation Ref"
+        },
+        "adr_refs": {
+          "default": [],
+          "description": "Architecture decision records the value or prior depends on, e.g. ``ADR-0015`` for positions that rely on the\nassumed FIA X_F / X_R origins.",
+          "items": {
+            "pattern": "^ADR-[0-9]{4}$",
+            "type": "string"
+          },
+          "title": "Adr Refs",
+          "type": "array"
+        },
+        "calibration_ref": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Calibration record (validation report path or posterior-store id) for calibrated parameters.",
+          "title": "Calibration Ref"
+        },
+        "status": {
+          "$ref": "#/$defs/ParameterStatus",
+          "description": "Epistemic status of the parameter."
+        },
+        "provenance_class": {
+          "$ref": "#/$defs/ProvenanceClass",
+          "description": "Provenance class of the value or prior."
+        },
+        "ground_condition": {
+          "$ref": "#/$defs/GroundCondition",
+          "description": "Ground simulation behind the value (moving, fixed, unknown for aero evidence that does not report it,\nnot_applicable for non-aero values); must be allowed by ``provenance_class``."
+        },
+        "datum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Datum"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Datum of a height parameter (thresholds, static ride heights); ``None`` for non-height parameters."
+        },
+        "station": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Named longitudinal station a length refers to (e.g. ``front_axle``, ``rear_axle`` or a plank hole id);\n``None`` when the parameter is not tied to a station.",
+          "title": "Station"
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text notes; mandatory explanation for placeholders.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "unit",
+        "status",
+        "provenance_class",
+        "ground_condition"
+      ],
+      "title": "ParameterSpec",
+      "type": "object"
+    },
+    "ParameterStatus": {
+      "description": "Epistemic status of a pack parameter (G1 requires status on 100 % of pack parameters).",
+      "enum": [
+        "fixed_by_regulation",
+        "official",
+        "estimated",
+        "calibrated",
+        "placeholder"
+      ],
+      "title": "ParameterStatus",
+      "type": "string"
+    },
+    "PlankGroup": {
+      "additionalProperties": false,
+      "description": "Plank parameters plus designated holes. Must define ``plank_thickness_new`` and ``plank_thickness_min`` in m.",
+      "properties": {
+        "parameters": {
+          "description": "Plank parameters, including the required thickness parameters.",
+          "items": {
+            "$ref": "#/$defs/ParameterSpec"
+          },
+          "minItems": 2,
+          "title": "Parameters",
+          "type": "array"
+        },
+        "holes": {
+          "default": [],
+          "description": "Designated plank holes used for per-hole clearance, contact and wear.",
+          "items": {
+            "$ref": "#/$defs/PlankHole"
+          },
+          "title": "Holes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameters"
+      ],
+      "title": "PlankGroup",
+      "type": "object"
+    },
+    "PlankHole": {
+      "additionalProperties": false,
+      "description": "A designated plank hole with independent purpose flags (KB ``vehicle-03``; M1 regulation audit).\n\nThe purposes are not exclusive: in the F2 2025 and F3 2025 texts the 80/82 mm holes both support the reference\nplane and are wear-measurement positions, whereas the F2 2024 text checks wear only at the 50 mm holes\n(``validation/reports/audit_regs_results_dem.json``, ``plank_assembly``). ``position`` holds the regulation\ncoordinates relative to their datum plane; ``longitudinal_position`` is the hole centre's ISO x [m] with status and\nprior, because it inherits the uncertainty of the assumed datum placement (ADR-0015).",
+      "properties": {
+        "hole_id": {
+          "description": "Hole id, unique within the pack.",
+          "maxLength": 58,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Hole Id",
+          "type": "string"
+        },
+        "reference_plane_support": {
+          "description": "True when the hole locates or supports the reference plane (thickness reference/measurement hole).",
+          "title": "Reference Plane Support",
+          "type": "boolean"
+        },
+        "wear_measurement": {
+          "description": "True when the minimum plank thickness after wear is checked at this hole (per-hole wear constraint).",
+          "title": "Wear Measurement",
+          "type": "boolean"
+        },
+        "position": {
+          "$ref": "#/$defs/FiaPoint",
+          "description": "Hole centre in the FIA frame as written in the regulation [m]."
+        },
+        "longitudinal_position": {
+          "$ref": "#/$defs/ParameterSpec",
+          "description": "ISO x of the hole centre [m], named ``<hole_id>_iso_x``, with status and prior; its nominal value equals the\nconversion of ``position`` at the nominal datum placement."
+        },
+        "diameter_m": {
+          "description": "Hole diameter [m].",
+          "exclusiveMinimum": 0,
+          "title": "Diameter M",
+          "type": "number"
+        },
+        "regulation_ref": {
+          "description": "Regulation article defining the hole.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Regulation Ref",
+          "type": "string"
+        },
+        "kb_fact_ids": {
+          "default": [],
+          "description": "Knowledge-base fact ids supporting the hole definition.",
+          "items": {
+            "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+            "type": "string"
+          },
+          "title": "Kb Fact Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "hole_id",
+        "reference_plane_support",
+        "wear_measurement",
+        "position",
+        "longitudinal_position",
+        "diameter_m",
+        "regulation_ref"
+      ],
+      "title": "PlankHole",
+      "type": "object"
+    },
+    "ProvenanceClass": {
+      "description": "Where a parameter value or prior comes from; aero evidence records moving vs fixed ground.\n\nStationary-ground tests can shift or reverse attitude sensitivities (KB ``aero-13``, unverifiable; ``src-aero-18``,\nunchecked), so the ground condition is part of the CFD and wind-tunnel classes (``docs/architecture.md`` \"Revision\nnotes\" item 8; ADR-0006) and a separate :class:`GroundCondition` field on every parameter.",
+      "enum": [
+        "regulation",
+        "official_spec",
+        "measured",
+        "simulator",
+        "cfd_moving_ground",
+        "cfd_fixed_ground",
+        "wind_tunnel_moving_ground",
+        "wind_tunnel_fixed_ground",
+        "literature_estimate",
+        "placeholder"
+      ],
+      "title": "ProvenanceClass",
+      "type": "string"
+    },
+    "Series": {
+      "description": "Racing series of a vehicle pack.",
+      "enum": [
+        "F1",
+        "F2",
+        "F3",
+        "GP2"
+      ],
+      "title": "Series",
+      "type": "string"
+    },
+    "SetupLever": {
+      "additionalProperties": false,
+      "description": "A legal setup lever with its domain and baseline setting.\n\nContinuous levers use their physical SI unit; integer and catalogue levers are selectors with unit ``1``. The\nbaseline is a number for continuous and integer domains and an entry id for catalogue domains.",
+      "properties": {
+        "name": {
+          "description": "Unique lever name, e.g. ``front_torsion_bar`` or ``rear_packer_gap``.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SetupLeverKind",
+          "description": "Kind of lever."
+        },
+        "axle": {
+          "$ref": "#/$defs/Axle",
+          "description": "Axle the lever acts on."
+        },
+        "unit": {
+          "description": "SI unit of settings: physical unit for continuous levers, ``1`` for integer and catalogue levers.",
+          "maxLength": 64,
+          "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+          "title": "Unit",
+          "type": "string"
+        },
+        "domain": {
+          "description": "Legal domain of the lever.",
+          "discriminator": {
+            "mapping": {
+              "catalogue": "#/$defs/CatalogueDomain",
+              "continuous": "#/$defs/ContinuousDomain",
+              "integer": "#/$defs/IntegerDomain"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ContinuousDomain"
+            },
+            {
+              "$ref": "#/$defs/IntegerDomain"
+            },
+            {
+              "$ref": "#/$defs/CatalogueDomain"
+            }
+          ],
+          "title": "Domain"
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            }
+          ],
+          "description": "Baseline setting: a number in ``unit`` (continuous/integer) or a catalogue entry id.",
+          "title": "Baseline"
+        },
+        "status": {
+          "$ref": "#/$defs/ParameterStatus",
+          "description": "Status of the lever range (``placeholder`` until the supplier manual is available)."
+        },
+        "provenance_class": {
+          "$ref": "#/$defs/ProvenanceClass",
+          "description": "Provenance class of the lever range."
+        },
+        "kb_fact_ids": {
+          "default": [],
+          "description": "Knowledge-base fact ids supporting the lever and its range.",
+          "items": {
+            "pattern": "^(?:aero|cfd|groundtruth|hysteresis|oss|realtime|src-aero|src-operators|src-pinns|src-solvers|telemetry|track|vehicle)-[0-9]{2,3}$",
+            "type": "string"
+          },
+          "title": "Kb Fact Ids",
+          "type": "array"
+        },
+        "regulation_ref": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Regulation article that makes the lever legal.",
+          "title": "Regulation Ref"
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text notes; mandatory explanation for placeholders.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "axle",
+        "unit",
+        "domain",
+        "baseline",
+        "status",
+        "provenance_class"
+      ],
+      "title": "SetupLever",
+      "type": "object"
+    },
+    "SetupLeverKind": {
+      "description": "Legal F2/F3 setup levers (F2 TR Art. 10.3 and 3.3.2 as summarized in KB ``vehicle-07``; ARBs KB ``vehicle-05``).\n\nThere is deliberately no independent heave-spring lever: \"heave spring\" maps to spring/torsion-bar rate plus\npacker/bump-rubber gap (``docs/architecture.md`` lead-engineer override 7). Tyre pressure is at or above the\nsupplier minimum and camber within limits (``docs/architecture.md`` §2 L6).",
+      "enum": [
+        "spring",
+        "torsion_bar",
+        "packer_gap",
+        "bump_rubber",
+        "damper_clicks",
+        "damper_valve",
+        "anti_roll_bar",
+        "wing_configuration",
+        "tyre_pressure",
+        "camber_spacer",
+        "ride_height"
+      ],
+      "title": "SetupLeverKind",
+      "type": "string"
+    },
+    "SetupSpace": {
+      "additionalProperties": false,
+      "description": "Legal setup levers and the discrete catalogues they draw from.",
+      "properties": {
+        "levers": {
+          "description": "Legal levers; names are unique.",
+          "items": {
+            "$ref": "#/$defs/SetupLever"
+          },
+          "minItems": 1,
+          "title": "Levers",
+          "type": "array"
+        },
+        "catalogues": {
+          "default": [],
+          "description": "Discrete catalogues referenced by catalogue levers; ids are unique.",
+          "items": {
+            "$ref": "#/$defs/DiscreteCatalogue"
+          },
+          "title": "Catalogues",
+          "type": "array"
+        }
+      },
+      "required": [
+        "levers"
+      ],
+      "title": "SetupSpace",
+      "type": "object"
+    },
+    "SpikeAndSlab": {
+      "additionalProperties": false,
+      "description": "Mixture of a point mass at ``spike_value`` (probability ``pi0``) and a continuous slab (probability 1 - pi0).\n\nUsed for nested model classes such as loop width Delta = 0 versus Delta > 0 (``docs/equations.md`` §5).",
+      "properties": {
+        "kind": {
+          "const": "spike_and_slab",
+          "default": "spike_and_slab",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "pi0": {
+          "description": "Prior probability of the spike, strictly inside (0, 1).",
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Pi0",
+          "type": "number"
+        },
+        "spike_value": {
+          "default": 0.0,
+          "description": "Location of the point mass, in the parameter's SI unit.",
+          "title": "Spike Value",
+          "type": "number"
+        },
+        "slab": {
+          "description": "Continuous slab prior, in the parameter's SI unit.",
+          "discriminator": {
+            "mapping": {
+              "lognormal": "#/$defs/LogNormal",
+              "loguniform": "#/$defs/LogUniform",
+              "normal": "#/$defs/Normal",
+              "truncated_normal": "#/$defs/TruncatedNormal",
+              "uniform": "#/$defs/Uniform"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Normal"
+            },
+            {
+              "$ref": "#/$defs/LogNormal"
+            },
+            {
+              "$ref": "#/$defs/Uniform"
+            },
+            {
+              "$ref": "#/$defs/LogUniform"
+            },
+            {
+              "$ref": "#/$defs/TruncatedNormal"
+            }
+          ],
+          "title": "Slab"
+        }
+      },
+      "required": [
+        "pi0",
+        "slab"
+      ],
+      "title": "SpikeAndSlab",
+      "type": "object"
+    },
+    "TruncatedNormal": {
+      "additionalProperties": false,
+      "description": "Normal N(mu, sigma^2) truncated to [lower, upper]; at least one bound is required.\n\nThe truncation interval must hold at least :data:`TRUNCATED_NORMAL_MIN_MASS` of the untruncated normal.",
+      "properties": {
+        "kind": {
+          "const": "truncated_normal",
+          "default": "truncated_normal",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "mu": {
+          "description": "Location of the untruncated normal, in the parameter's SI unit.",
+          "title": "Mu",
+          "type": "number"
+        },
+        "sigma": {
+          "description": "Scale (> 0) of the untruncated normal, in the parameter's SI unit.",
+          "exclusiveMinimum": 0,
+          "title": "Sigma",
+          "type": "number"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lower truncation bound, in the parameter's SI unit; ``None`` means unbounded below.",
+          "title": "Lower"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Upper truncation bound, in the parameter's SI unit; ``None`` means unbounded above.",
+          "title": "Upper"
+        }
+      },
+      "required": [
+        "mu",
+        "sigma"
+      ],
+      "title": "TruncatedNormal",
+      "type": "object"
+    },
+    "Uniform": {
+      "additionalProperties": false,
+      "description": "Uniform prior on [lower, upper].",
+      "properties": {
+        "kind": {
+          "const": "uniform",
+          "default": "uniform",
+          "description": "Discriminator.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower": {
+          "description": "Lower bound, in the parameter's SI unit.",
+          "title": "Lower",
+          "type": "number"
+        },
+        "upper": {
+          "description": "Upper bound (> lower), in the parameter's SI unit.",
+          "title": "Upper",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "title": "Uniform",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Versioned vehicle pack for one car, season and regulation issue, in the ISO 8855 frame and reference-plane datum.\n\nParameter names are unique across all groups, datum placements and hole positions. Series and role are consistent:\nF1 packs are validation benches and GP2 packs are diagnostic references (``CLAUDE.md`` \"Mission\"; ADR-0006). Hole\npositions measured from a datum plane never claim more certainty than the datum placement (ADR-0015).",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "pack_id": {
+      "description": "Pack id, e.g. ``f2_2024``.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "series": {
+      "$ref": "#/$defs/Series",
+      "description": "Racing series."
+    },
+    "season": {
+      "description": "Season the car raced in.",
+      "maximum": 2100,
+      "minimum": 1950,
+      "title": "Season",
+      "type": "integer"
+    },
+    "role": {
+      "$ref": "#/$defs/PackRole",
+      "description": "Role of the pack in validation and decisions."
+    },
+    "regulation_issue": {
+      "description": "Regulation document and issue, e.g. ``FIA F2 Technical Regulations 2025 Issue 3``.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Regulation Issue",
+      "type": "string"
+    },
+    "regulation_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Publication date of the regulation issue; explicitly ``null`` only for diagnostic reference packs whose\nregulation issue is not identified (never a placeholder date).",
+      "title": "Regulation Date"
+    },
+    "frame": {
+      "const": "ISO8855",
+      "default": "ISO8855",
+      "description": "Coordinate frame of all pack coordinates: ISO 8855 (x forward, y left, z up).",
+      "title": "Frame",
+      "type": "string"
+    },
+    "fia_frame": {
+      "$ref": "#/$defs/FiaFrameConversion",
+      "description": "Placement of the FIA datum planes in the ISO frame (x = x0 - X, y = -Y, z = Z) with status and prior."
+    },
+    "datum": {
+      "const": "reference_plane",
+      "default": "reference_plane",
+      "description": "Vertical datum of pack heights: always the reference plane (plank top).",
+      "title": "Datum",
+      "type": "string"
+    },
+    "mass_inertia": {
+      "description": "Masses [kg], inertias [kg*m^2] and centre-of-gravity positions [m].",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Mass Inertia",
+      "type": "array"
+    },
+    "geometry": {
+      "description": "Wheelbase, tracks, suspension and aero reference points [m].",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Geometry",
+      "type": "array"
+    },
+    "plank": {
+      "$ref": "#/$defs/PlankGroup",
+      "description": "Plank thickness parameters and designated holes."
+    },
+    "suspension": {
+      "description": "Spring, packer, bump-rubber, damper and anti-roll parameters (rates N/m, gaps m, damping N*s/m).",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Suspension",
+      "type": "array"
+    },
+    "tyres": {
+      "description": "Tyre stiffness k_t1 [N/m] and k_t2 [N/m^2], unloaded radius R0 [m] and growth coefficient c_g [s^2/m].",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Tyres",
+      "type": "array"
+    },
+    "aero_maps": {
+      "description": "Front wing, rear wing, body and drag map coefficients (dimensionless or m^2).",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Aero Maps",
+      "type": "array"
+    },
+    "floor_geometry": {
+      "description": "Lumped floor closure geometry and loss coefficients (tunnel lengths and widths m, areas m^2, ratios 1).",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Floor Geometry",
+      "type": "array"
+    },
+    "hysteresis_priors": {
+      "description": "Hybrid floor-state priors: thresholds, loop width, hazard and lag constants (``docs/equations.md`` §5).",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Hysteresis Priors",
+      "type": "array"
+    },
+    "envelopes": {
+      "description": "Physical hard bounds and soft promotional envelopes (accelerations m/s^2, speeds m/s).",
+      "items": {
+        "$ref": "#/$defs/ParameterSpec"
+      },
+      "title": "Envelopes",
+      "type": "array"
+    },
+    "setup_space": {
+      "$ref": "#/$defs/SetupSpace",
+      "description": "Legal setup levers and discrete catalogues."
+    },
+    "version": {
+      "description": "Semantic version of the pack content, independent of the contract version.",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Version",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pack_id",
+    "series",
+    "season",
+    "role",
+    "regulation_issue",
+    "regulation_date",
+    "fia_frame",
+    "mass_inertia",
+    "geometry",
+    "plank",
+    "suspension",
+    "tyres",
+    "aero_maps",
+    "floor_geometry",
+    "hysteresis_priors",
+    "envelopes",
+    "setup_space",
+    "version"
+  ],
+  "title": "VehiclePack",
+  "type": "object"
+}

@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:ModelSpec",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "FloorRegion": {
+      "description": "Floor regions with a hybrid attachment state: left tunnel, right tunnel, front (``docs/equations.md`` §5).",
+      "enum": [
+        "L",
+        "R",
+        "F"
+      ],
+      "title": "FloorRegion",
+      "type": "string"
+    },
+    "FloorVariant": {
+      "description": "Lumped floor closure: incompressible quadratic or isentropic quasi-1D (``docs/equations.md`` §4; ADR-0005).",
+      "enum": [
+        "incompressible",
+        "isentropic"
+      ],
+      "title": "FloorVariant",
+      "type": "string"
+    },
+    "HysteresisClass": {
+      "description": "Floor-state model class (``docs/equations.md`` §5): convective lag only (GK-like), relay thresholds with lag and\nhazards, or a Preisach bank (ablation H2). A lag-only model has no quasi-static loop (KB ``hysteresis-03``).",
+      "enum": [
+        "lag_only",
+        "relay_lag_hazard",
+        "preisach"
+      ],
+      "title": "HysteresisClass",
+      "type": "string"
+    },
+    "IntegratorKind": {
+      "description": "Time integrator (ADR-0002): Gonzalez discrete gradient everywhere; Itoh-Abe only for ablation B16 and nonsmooth\nstress tests.",
+      "enum": [
+        "gonzalez",
+        "itoh_abe"
+      ],
+      "title": "IntegratorKind",
+      "type": "string"
+    },
+    "LoopWidthClass": {
+      "description": "Loop-width model class: ``zero`` (Delta = 0), ``positive`` (Delta > 0, nested classes compared by bridge-sampled\nevidence) or ``shrinkage`` (continuous shrinkage prior used as sensitivity) (``docs/equations.md`` §5).",
+      "enum": [
+        "zero",
+        "positive",
+        "shrinkage"
+      ],
+      "title": "LoopWidthClass",
+      "type": "string"
+    },
+    "StallCoordinate": {
+      "description": "Stall coordinate zeta (ADR-0006): ``AR`` area ratio A_e/A_t (dimensionless) or ``h_hat`` with zeta = -h_hat_t\n(metres), signed so that stall is always zeta > zeta_s.",
+      "enum": [
+        "AR",
+        "h_hat"
+      ],
+      "title": "StallCoordinate",
+      "type": "string"
+    },
+    "VehicleModelOrder": {
+      "description": "Port-Hamiltonian vehicle model: ``RM4`` pitch plane (n = 8) or ``RM7`` full car (n = 14) (``docs/equations.md``\n§6).",
+      "enum": [
+        "RM4",
+        "RM7"
+      ],
+      "title": "VehicleModelOrder",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Reduced-order model variant used by a run; production specs use the Gonzalez integrator and no ablation id.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "model_id": {
+      "description": "Model-spec id, unique within a study.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Model Id",
+      "type": "string"
+    },
+    "pack_id": {
+      "description": "Vehicle pack the model is parameterized by.",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Pack Id",
+      "type": "string"
+    },
+    "vehicle_model": {
+      "$ref": "#/$defs/VehicleModelOrder",
+      "description": "Port-Hamiltonian vehicle model order."
+    },
+    "integrator": {
+      "$ref": "#/$defs/IntegratorKind",
+      "default": "gonzalez",
+      "description": "Time integrator; ``itoh_abe`` requires an ``ablation_id``."
+    },
+    "floor_variant": {
+      "$ref": "#/$defs/FloorVariant",
+      "description": "Lumped floor closure variant."
+    },
+    "hysteresis_class": {
+      "$ref": "#/$defs/HysteresisClass",
+      "description": "Floor-state model class."
+    },
+    "loop_width": {
+      "$ref": "#/$defs/LoopWidthClass",
+      "description": "Loop-width class; ``lag_only`` models have ``zero`` width."
+    },
+    "stall_coordinate": {
+      "$ref": "#/$defs/StallCoordinate",
+      "description": "Stall coordinate zeta (dimensionless area ratio or signed gap in m)."
+    },
+    "regions": {
+      "default": [
+        "L",
+        "R",
+        "F"
+      ],
+      "description": "Floor regions carrying a hybrid state.",
+      "items": {
+        "$ref": "#/$defs/FloorRegion"
+      },
+      "minItems": 1,
+      "title": "Regions",
+      "type": "array"
+    },
+    "ablation_id": {
+      "anyOf": [
+        {
+          "pattern": "^B[0-9]{1,2}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Ablation id when the spec is an ablation variant (``docs/validation_gates.md`` \"Ablations\").",
+      "title": "Ablation Id"
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "model_id",
+    "pack_id",
+    "vehicle_model",
+    "floor_variant",
+    "hysteresis_class",
+    "loop_width",
+    "stall_coordinate"
+  ],
+  "title": "ModelSpec",
+  "type": "object"
+}

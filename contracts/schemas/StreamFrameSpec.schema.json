@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:StreamFrameSpec",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "ChannelProfile": {
+      "description": "Importer profile of a channel map (``docs/architecture.md`` §2 L0).\n\n``marelli_wintax`` is the F2/F3 post-session logger export profile (named ``marelli_wintax_export`` in the\narchitecture's config layout). F2 data is recorded only on the spec logger in the F2 system format (KB\n``vehicle-08``); team logs carry no GPS and there is no telemetry (F2 TR Art. 8.4.1, 8.4.2 and 8.6.2 as verified in\n``docs/architecture.md`` \"Revision notes\" item 5).",
+      "enum": [
+        "fastf1_native",
+        "openf1",
+        "marelli_wintax",
+        "motec_csv",
+        "acgym_ld"
+      ],
+      "title": "ChannelProfile",
+      "type": "string"
+    },
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "Series": {
+      "description": "Racing series of a vehicle pack.",
+      "enum": [
+        "F1",
+        "F2",
+        "F3",
+        "GP2"
+      ],
+      "title": "Series",
+      "type": "string"
+    },
+    "SessionMetadata": {
+      "additionalProperties": false,
+      "description": "Metadata of the session, car and driver a stream frame belongs to.",
+      "properties": {
+        "session_id": {
+          "description": "Session identifier, unique across the data store.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "series": {
+          "$ref": "#/$defs/Series",
+          "description": "Racing series."
+        },
+        "season": {
+          "description": "Season.",
+          "maximum": 2100,
+          "minimum": 1950,
+          "title": "Season",
+          "type": "integer"
+        },
+        "event_name": {
+          "description": "Event name.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Event Name",
+          "type": "string"
+        },
+        "session_name": {
+          "description": "Session name (e.g. practice, qualifying, race).",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Session Name",
+          "type": "string"
+        },
+        "circuit_id": {
+          "description": "Circuit identifier used by the track twin.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Circuit Id",
+          "type": "string"
+        },
+        "driver_ref": {
+          "description": "Driver or car reference (e.g. car number); no personal data beyond what the source publishes.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "Driver Ref",
+          "type": "string"
+        },
+        "pack_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Vehicle pack used to interpret the data, when known.",
+          "title": "Pack Id"
+        },
+        "data_tier": {
+          "$ref": "#/$defs/DataTier",
+          "description": "Observation tier of the data."
+        },
+        "channel_profile": {
+          "$ref": "#/$defs/ChannelProfile",
+          "description": "Importer profile that produced the frame."
+        },
+        "channel_map_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Channel map used by the importer.",
+          "title": "Channel Map Id"
+        },
+        "start_utc": {
+          "description": "Session (or recording) start, UTC.",
+          "format": "date-time",
+          "title": "Start Utc",
+          "type": "string"
+        },
+        "end_utc": {
+          "description": "Session (or recording) end, UTC, not before ``start_utc``.",
+          "format": "date-time",
+          "title": "End Utc",
+          "type": "string"
+        },
+        "source_files": {
+          "default": [],
+          "description": "Raw files the frame was built from.",
+          "items": {
+            "$ref": "#/$defs/SourceFileRef"
+          },
+          "title": "Source Files",
+          "type": "array"
+        },
+        "research_only": {
+          "description": "True when licence terms restrict the data to research use.",
+          "title": "Research Only",
+          "type": "boolean"
+        },
+        "notes": {
+          "default": "",
+          "description": "Free-text notes (e.g. completeness remarks).",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "series",
+        "season",
+        "event_name",
+        "session_name",
+        "circuit_id",
+        "driver_ref",
+        "data_tier",
+        "channel_profile",
+        "start_utc",
+        "end_utc",
+        "research_only"
+      ],
+      "title": "SessionMetadata",
+      "type": "object"
+    },
+    "SourceCadence": {
+      "additionalProperties": false,
+      "description": "Measured cadence of one native stream over the session (ADR-0012: never the nominal rate).",
+      "properties": {
+        "source_label": {
+          "description": "Native stream label, e.g. ``car`` or ``pos``.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Source Label",
+          "type": "string"
+        },
+        "median_interval_s": {
+          "description": "Median interval between consecutive native samples of the stream in the session [s].",
+          "exclusiveMinimum": 0,
+          "title": "Median Interval S",
+          "type": "number"
+        },
+        "n_intervals": {
+          "description": "Number of intervals behind the median.",
+          "exclusiveMinimum": 0,
+          "title": "N Intervals",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_label",
+        "median_interval_s",
+        "n_intervals"
+      ],
+      "title": "SourceCadence",
+      "type": "object"
+    },
+    "SourceFileRef": {
+      "additionalProperties": false,
+      "description": "A raw source file behind a stream frame, identified by name and SHA-256 (see ``adtfs.core.provenance``).",
+      "properties": {
+        "file_name": {
+          "description": "File name under ``ADTFS_DATA_ROOT``.",
+          "maxLength": 4096,
+          "pattern": "\\S",
+          "title": "File Name",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the file bytes.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "provenance_sidecar": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "File name of the provenance sidecar (URL, licence, retrieval time, SHA-256).",
+          "title": "Provenance Sidecar"
+        }
+      },
+      "required": [
+        "file_name",
+        "sha256"
+      ],
+      "title": "SourceFileRef",
+      "type": "object"
+    },
+    "StreamChannelColumn": {
+      "additionalProperties": false,
+      "description": "A canonical channel stored as a float64 SI column with its ``__measured`` mask column.",
+      "properties": {
+        "name": {
+          "description": "Canonical channel name and value column name; must not contain a double underscore.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "unit": {
+          "description": "SI unit of the column values.",
+          "maxLength": 64,
+          "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+          "title": "Unit",
+          "type": "string"
+        },
+        "source_label": {
+          "description": "Native stream label whose rows measure this channel.",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Source Label",
+          "type": "string"
+        },
+        "discrete": {
+          "default": false,
+          "description": "True for discrete-valued channels (gear, DRS, on/off brake) stored as float64 codes.",
+          "title": "Discrete",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "unit",
+        "source_label"
+      ],
+      "title": "StreamChannelColumn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sidecar describing one stream-frame Parquet file: fixed column conventions, channels and session metadata.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "time_column": {
+      "const": "t_ns",
+      "default": "t_ns",
+      "description": "Time column name (int64 UTC nanoseconds).",
+      "title": "Time Column",
+      "type": "string"
+    },
+    "time_dtype": {
+      "const": "int64",
+      "default": "int64",
+      "description": "Time column dtype.",
+      "title": "Time Dtype",
+      "type": "string"
+    },
+    "time_zone": {
+      "const": "UTC",
+      "default": "UTC",
+      "description": "Time zone of the time column.",
+      "title": "Time Zone",
+      "type": "string"
+    },
+    "source_column": {
+      "const": "source",
+      "default": "source",
+      "description": "Row source-label column name (string).",
+      "title": "Source Column",
+      "type": "string"
+    },
+    "source_labels": {
+      "description": "Allowed native stream labels (e.g. ``car``, ``pos``); synthetic labels are forbidden.",
+      "items": {
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Source Labels",
+      "type": "array"
+    },
+    "channels": {
+      "description": "Channel columns; names are unique.",
+      "items": {
+        "$ref": "#/$defs/StreamChannelColumn"
+      },
+      "minItems": 1,
+      "title": "Channels",
+      "type": "array"
+    },
+    "session": {
+      "$ref": "#/$defs/SessionMetadata",
+      "description": "Session metadata."
+    },
+    "source_cadence": {
+      "default": [],
+      "description": "Measured cadence per native stream, at most one entry per declared source label.",
+      "items": {
+        "$ref": "#/$defs/SourceCadence"
+      },
+      "title": "Source Cadence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source_labels",
+    "channels",
+    "session"
+  ],
+  "title": "StreamFrameSpec",
+  "type": "object"
+}

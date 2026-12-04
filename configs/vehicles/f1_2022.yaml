@@ -1,0 +1,769 @@
+# Formula 1 2022 ground-effect cars (validation bench only; never a primary pack).
+# Schema: adtfs.contracts.vehicle.VehiclePack; evidence checks: uv run python -m adtfs.core.packs audit
+# Units are SI; heights use the reference plane (plank top) unless a parameter states another datum.
+# No 2022 regulation text was audited in M1, so regulation-derived values stay "estimated"; team-specific cars are
+# represented by wide priors. Stall-threshold margins are separate from the 2023+ pack and must be calibrated per
+# season (KB vehicle-11). Symonds' 2022 bounce/pitch/porpoising frequencies are plausibility evidence (G3) and are
+# deliberately not used to shape any prior here (configs/provenance/circularity.yaml).
+contract_version: "1.1.0"
+pack_id: f1_2022
+series: F1
+season: 2022
+role: validation_bench
+regulation_issue: "FIA Formula 1 Technical Regulations 2022 Issue 8"
+regulation_date: 2021-12-15
+fia_frame:
+  origin_description: >-
+    ISO origin at the intersection of the front wheel centre-line plane, the car centre plane (Y = 0) and the
+    reference plane (Z = 0, plank upper surface per KB vehicle-02). The XF = 0 plane is assumed at the front wheel
+    centre line as in ADR-0015 and placed with a +/-50 mm (1 sigma) prior. XR is not placed because wheelbases are
+    team-specific and unpublished (KB vehicle-22).
+  xf_origin:
+    name: xf_origin_x
+    unit: m
+    prior: {kind: normal, mu: 0.0, sigma: 0.05}
+    kb_fact_ids: [vehicle-02, vehicle-22]
+    regulation_ref: "FIA F1 TR Art. 3.5.9 (plank extents in X_F and X_R, KB vehicle-02) and the XF = 0 to XR = 0 distance limit quoted in KB vehicle-22 (2022 Issue 8 snippet, not opened); the origin is not in the KB"
+    adr_refs: [ADR-0015]
+    status: estimated
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "ISO x of the X_F = 0 plane, assumed at the front-axle centre line as in ADR-0015 (written for F2/F3 and applied to this bench pack) with the +/-50 mm (1 sigma) prior. No hole or other X_F coordinate is converted in this pack."
+version: "0.2.0"
+notes: >-
+  Public F1 data is a proxy and validation bench only (CLAUDE.md). The plank is 10 mm thick in F1, not the 5 mm of
+  F2/F3 (KB vehicle-02, vehicle-03): per-series constants are never copied. Designated plank-hole positions (six
+  check holes in 2022, KB vehicle-02) are not in the KB, so no holes are listed and per-hole wear is out of scope for
+  this pack. Suspension is represented by effective wheel and anti-roll rates; F1 suspensions cannot legally hold
+  hysteresis or inerters (KB vehicle-09, stated for 2023). The setup space only parameterizes static ride height
+  because setup optimization is not applied to the bench. The 2022 regulation issue is the one cited by the KB
+  (vehicle-22 URL); later 2022 issues, if any, were not audited.
+
+mass_inertia:
+  - name: mass_min_with_driver_no_fuel
+    unit: kg
+    value: 798.0
+    kb_fact_ids: [vehicle-01]
+    regulation_ref: "FIA F1 TR 2022 Art. 4.1 (not audited)"
+    status: estimated
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "798 kg in 2022 with driver, without fuel (KB vehicle-01, unchecked): kept at 'estimated' until the 2022 text is audited."
+  - name: fuel_mass
+    unit: kg
+    prior: {kind: uniform, lower: 0.0, upper: 110.0}
+    kb_fact_ids: [vehicle-01]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "0 to 110 kg of fuel at the start (KB vehicle-01, unchecked); fuel burn over a stint changes static ride height."
+  - name: unsprung_mass_front_corner
+    unit: kg
+    prior: {kind: uniform, lower: 15.0, upper: 35.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Typical single-seater range quoted without a source in KB vehicle-23, widened for 18-inch wheels; team data is unpublished."
+  - name: unsprung_mass_rear_corner
+    unit: kg
+    prior: {kind: uniform, lower: 15.0, upper: 35.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Typical single-seater range quoted without a source in KB vehicle-23, widened; team data is unpublished."
+  - name: cg_height_above_ground_static
+    unit: m
+    prior: {kind: uniform, lower: 0.25, upper: 0.35}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "CoG height about 0.3 m in a 2012-era F1 model (KB vehicle-17); a previous car generation."
+  - name: static_front_axle_mass_fraction
+    unit: "1"
+    prior: {kind: uniform, lower: 0.43, upper: 0.47}
+    kb_fact_ids: [vehicle-01]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Legal axle-mass minimums imply a static split of roughly 45/55 front/rear (KB vehicle-01, unchecked; stated for 2023 and 2025 issues)."
+  - name: pitch_inertia_sprung
+    unit: kg*m^2
+    prior: {kind: loguniform, lower: 900.0, upper: 2500.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wide range around the unsourced rule I_pitch ~ m (0.4-0.5 L)^2 of KB vehicle-23 with m ~ 0.7-0.8 t and L <= 3.6 m."
+  - name: roll_inertia_sprung
+    unit: kg*m^2
+    prior: {kind: loguniform, lower: 100.0, upper: 700.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "No public source for F1 roll inertia; deliberately wide."
+
+geometry:
+  - name: wheelbase
+    unit: m
+    prior: {kind: uniform, lower: 3.3, upper: 3.6}
+    kb_fact_ids: [vehicle-22, vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Team-specific and unpublished; bounded by the unverified 3600 mm XF-to-XR limit (KB vehicle-22, confirmed/low) and the 2012-era 3.4 m (KB vehicle-17)."
+  - name: track_front
+    unit: m
+    prior: {kind: uniform, lower: 1.45, upper: 1.70}
+    kb_fact_ids: [vehicle-17]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Only the 2012-era half-track 0.73 m is in the KB (KB vehicle-17); 2022 tracks are unpublished."
+  - name: track_rear
+    unit: m
+    prior: {kind: uniform, lower: 1.45, upper: 1.70}
+    kb_fact_ids: [vehicle-17]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Only the 2012-era half-track is in the KB (KB vehicle-17)."
+  - name: pitch_centre_height
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.15}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Suspension geometry is team-specific and unpublished."
+  - name: roll_centre_height_front
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.10}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Suspension geometry is team-specific and unpublished."
+  - name: roll_centre_height_rear
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.10}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Suspension geometry is team-specific and unpublished."
+  - name: static_ride_height_front_axle
+    unit: m
+    prior: {kind: uniform, lower: 0.015, upper: 0.045}
+    kb_fact_ids: [vehicle-10]
+    datum: reference_plane
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Inferred in KB vehicle-10 (unchecked) from the legality wheel-centre band Z 310-340 mm and a 355 mm set-up wheel; stated for the 2023 rules, a regulatory reference state rather than a running ride height."
+  - name: static_ride_height_rear_axle
+    unit: m
+    prior: {kind: uniform, lower: 0.055, upper: 0.155}
+    kb_fact_ids: [vehicle-10]
+    datum: reference_plane
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Inferred in KB vehicle-10 (unchecked) from the rear wheel-centre band Z 200-300 mm; regulatory reference state only."
+
+plank:
+  parameters:
+    - name: plank_thickness_new
+      unit: m
+      prior: {kind: uniform, lower: 0.0098, upper: 0.0102}
+      kb_fact_ids: [vehicle-02]
+      regulation_ref: "FIA F1 TR Art. 3.5.9 (verified for the 2023 Issue 4 in KB vehicle-02; the 2022 text was not audited)"
+      status: estimated
+      provenance_class: regulation
+      ground_condition: not_applicable
+      notes: "10 +/- 0.2 mm when new (KB vehicle-02 describes the 2023 rule and six check holes in 2022)."
+    - name: plank_thickness_min
+      unit: m
+      value: 0.009
+      kb_fact_ids: [vehicle-02]
+      regulation_ref: "FIA F1 TR Art. 3.5.9 (verified for the 2023 Issue 4 in KB vehicle-02; the 2022 text was not audited)"
+      status: estimated
+      provenance_class: regulation
+      ground_condition: not_applicable
+      notes: "9 mm accepted after wear (KB vehicle-02)."
+    - name: plank_contact_stiffness
+      unit: N/m
+      prior: {kind: loguniform, lower: 2.0e+5, upper: 5.0e+6}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "k_c of the plank contact; the 2023 front-plank load test (about 1 kN/mm after 1 mm, KB vehicle-section verifier note) is not verified for 2022."
+    - name: plank_contact_dead_band
+      unit: m
+      prior: {kind: uniform, lower: 0.0, upper: 0.002}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "delta_db of the plank contact law; not verified for 2022."
+    - name: plank_wear_coefficient
+      unit: 1/Pa
+      prior: {kind: loguniform, lower: 1.0e-14, upper: 1.0e-10}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "k_A/H_m of the wear law; no data."
+
+suspension:
+  - name: front_wheel_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.0e+5, upper: 1.0e+6}
+    kb_fact_ids: [vehicle-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Effective suspension rate at the wheel. The pre-2022 Oxford model gives about 121-199 N/mm per corner at the ground including the tyre (KB vehicle-15); the wide range covers the series combination with the tyre. Not derived from bounce frequencies (plausibility evidence)."
+  - name: rear_wheel_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.0e+5, upper: 1.0e+6}
+    kb_fact_ids: [vehicle-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Effective rear rate at the wheel; same basis as the front (KB vehicle-15)."
+  - name: front_roll_stiffness_arb
+    unit: N*m/rad
+    prior: {kind: loguniform, lower: 5.0e+3, upper: 2.0e+5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Anti-roll stiffness at the front axle; team data is unpublished."
+  - name: rear_roll_stiffness_arb
+    unit: N*m/rad
+    prior: {kind: loguniform, lower: 5.0e+3, upper: 2.0e+5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Anti-roll stiffness at the rear axle; team data is unpublished."
+  - name: front_packer_gap
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.030}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel travel to the heave/bump stops; team setups are unpublished."
+  - name: rear_packer_gap
+    unit: m
+    prior: {kind: uniform, lower: 0.0, upper: 0.030}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel travel to the bump stops; team setups are unpublished."
+  - name: front_packer_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.0e+5, upper: 5.0e+6}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p beyond the stop gap; unpublished."
+  - name: rear_packer_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.0e+5, upper: 5.0e+6}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p beyond the stop gap; unpublished."
+  - name: front_packer_rate_progressive
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 2.0e+8}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p2 progressive term; unpublished."
+  - name: rear_packer_rate_progressive
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 2.0e+8}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_p2 progressive term; unpublished."
+  - name: front_damper_bump_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 4.0e+4}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent damping; memoryless force f(position, velocity) per KB vehicle-09 (2023 rule). Values unpublished."
+  - name: front_damper_rebound_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 4.0e+4}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent rebound damping; unpublished."
+  - name: front_damper_knee_velocity
+    unit: m/s
+    prior: {kind: uniform, lower: 0.02, upper: 0.15}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Knee of the piecewise-linear damper curve; unpublished."
+  - name: front_damper_high_speed_slope_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.2, upper: 1.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "High-speed to low-speed slope ratio; unpublished."
+  - name: rear_damper_bump_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 4.0e+4}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent damping; unpublished."
+  - name: rear_damper_rebound_coefficient_low_speed
+    unit: N*s/m
+    prior: {kind: loguniform, lower: 1.0e+3, upper: 4.0e+4}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wheel-equivalent rebound damping; unpublished."
+  - name: rear_damper_knee_velocity
+    unit: m/s
+    prior: {kind: uniform, lower: 0.02, upper: 0.15}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Knee of the piecewise-linear damper curve; unpublished."
+  - name: rear_damper_high_speed_slope_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.2, upper: 1.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "High-speed to low-speed slope ratio; unpublished."
+
+tyres:
+  - name: tyre_vertical_stiffness_front
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.5e+5, upper: 4.0e+5}
+    kb_fact_ids: [vehicle-18, vehicle-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "k_t1 prior 150-400 kN/m; no primary source for the 18-inch F1 tyres (KB vehicle-18, unverifiable); the pre-2022 Oxford tyre law is an anchor only (KB vehicle-15 context)."
+  - name: tyre_vertical_stiffness_rear
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.5e+5, upper: 4.0e+5}
+    kb_fact_ids: [vehicle-18, vehicle-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "k_t1 prior 150-400 kN/m; same basis as the front."
+  - name: tyre_vertical_stiffness_quadratic_front
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e+7}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_t2 of the tyre law; no public data."
+  - name: tyre_vertical_stiffness_quadratic_rear
+    unit: N/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e+7}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_t2 of the tyre law; no public data."
+  - name: tyre_unloaded_radius_front
+    unit: m
+    prior: {kind: uniform, lower: 0.33, upper: 0.37}
+    kb_fact_ids: [vehicle-10]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "R0 of the 18-inch tyre is not in the KB; the 355 mm radius of the rigid set-up wheel (KB vehicle-10, unchecked) is a gauge, not a tyre."
+  - name: tyre_unloaded_radius_rear
+    unit: m
+    prior: {kind: uniform, lower: 0.33, upper: 0.37}
+    kb_fact_ids: [vehicle-10]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "R0 of the 18-inch tyre is not in the KB; set-up wheel radius only (KB vehicle-10)."
+  - name: tyre_growth_coefficient_front
+    unit: s^2/m
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e-6}
+    kb_fact_ids: [vehicle-18]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_g: 0 to 6.9 mm of growth at 83.3 m/s (KB vehicle-18, unverifiable)."
+  - name: tyre_growth_coefficient_rear
+    unit: s^2/m
+    prior: {kind: uniform, lower: 0.0, upper: 1.0e-6}
+    kb_fact_ids: [vehicle-18]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_g for the rear tyre; same basis as the front."
+
+aero_maps:
+  - name: cz_a_reference
+    unit: m^2
+    prior: {kind: loguniform, lower: 3.0, upper: 6.0}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "C_zA about 4.5 m^2 in a 2012-era F1 model (KB vehicle-17); widened for the 2022 ground-effect generation."
+  - name: aero_balance_front_reference
+    unit: "1"
+    prior: {kind: uniform, lower: 0.40, upper: 0.48}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "About 44 % front balance in the 2012-era model (KB vehicle-17); calibration prior only."
+  - name: cx_a_reference
+    unit: m^2
+    prior: {kind: uniform, lower: 1.0, upper: 1.7}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "C_xA about 1.35 m^2 in the 2012-era model (KB vehicle-17), widened."
+  - name: drag_induced_factor
+    unit: 1/m^2
+    prior: {kind: uniform, lower: 0.0, upper: 0.05}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "k_i in C_xA = C_xA0 + k_i C_zA^2; no data."
+  - name: front_wing_downforce_share
+    unit: "1"
+    prior: {kind: uniform, lower: 0.20, upper: 0.35}
+    kb_fact_ids: [hysteresis-07]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "Generic open-wheel front-wing share 25-30 % (KB hysteresis-07, unchecked), widened."
+  - name: front_wing_peak_ground_clearance_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.08, upper: 0.112}
+    kb_fact_ids: [hysteresis-07, aero-05]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "h/c of peak front-wing downforce over a moving ground (KB hysteresis-07 unchecked, aero-05 low confidence)."
+  - name: front_wing_chord
+    unit: m
+    prior: {kind: uniform, lower: 0.20, upper: 0.60}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Reference chord of the front wing; team geometry is unpublished."
+
+floor_geometry:
+  - name: floor_reference_length
+    unit: m
+    prior: {kind: uniform, lower: 0.5, upper: 1.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "L_f (docs/equations.md section 0: prior 0.5-1.5 m); no KB source."
+  - name: floor_planform_length
+    unit: m
+    prior: {kind: uniform, lower: 2.8, upper: 3.8}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Underfloor length for the squeeze added mass; team geometry is unpublished."
+  - name: floor_planform_width
+    unit: m
+    prior: {kind: uniform, lower: 1.0, upper: 1.8}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Underfloor width for the squeeze added mass; unpublished."
+  - name: tunnel_throat_width
+    unit: m
+    prior: {kind: uniform, lower: 0.2, upper: 0.7}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Tunnel width at the throat; unpublished."
+  - name: tunnel_area_ratio_reference
+    unit: "1"
+    prior: {kind: uniform, lower: 1.5, upper: 8.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "A_e/A_t at the reference attitude; unpublished."
+  - name: throat_loss_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 0.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "K_t closure coefficient; no data."
+  - name: upstream_loss_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 0.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "K closure coefficient; no data."
+  - name: diffuser_efficiency_attached
+    unit: "1"
+    prior: {kind: uniform, lower: 0.5, upper: 0.95}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "eta_D on the attached branch; the separated branch follows floor_stall_loss_fraction."
+  - name: base_pressure_coefficient_attached
+    unit: "1"
+    prior: {kind: uniform, lower: -0.5, upper: 0.2}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "C_pb on the attached branch; no data."
+  - name: floor_downforce_share
+    unit: "1"
+    prior: {kind: uniform, lower: 0.3, upper: 0.7}
+    kb_fact_ids: [src-aero-14, hysteresis-07]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "About 60 % floor share in F1 (KB src-aero-14, low confidence) and a diffuser share up to one third (KB hysteresis-07, unchecked)."
+  - name: floor_stall_loss_fraction
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 0.5}
+    kb_fact_ids: [aero-20]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "Fraction of floor downforce lost in a full stall; a prior instead of a constant (KB aero-20). No measured F1 loss exists."
+  - name: floor_edge_deflection_limit_downward
+    unit: m
+    value: 0.008
+    kb_fact_ids: [vehicle-11]
+    regulation_ref: "FIA F1 TR 2022 Art. 3.15.7(c), as superseded in the 2023 Issue 4 (KB vehicle-11); the 2022 text was not audited"
+    status: estimated
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "Floor-edge deflection limit under a -250 N load in 2022 (KB vehicle-11); prior bound for floor flex."
+  - name: floor_edge_deflection_limit_upward
+    unit: m
+    value: 0.012
+    kb_fact_ids: [vehicle-11]
+    regulation_ref: "FIA F1 TR 2022 Art. 3.15.7(c), as superseded in the 2023 Issue 4 (KB vehicle-11); the 2022 text was not audited"
+    status: estimated
+    provenance_class: regulation
+    ground_condition: not_applicable
+    notes: "Floor-edge deflection limit under a +250 N load in 2022 (KB vehicle-11)."
+  - name: squeeze_added_mass_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.5, upper: 1.3}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "c_ma design prior (docs/equations.md section 3); no KB source."
+  - name: squeeze_added_mass_ratio
+    unit: "1"
+    prior: {kind: uniform, lower: 0.01, upper: 0.1}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Pi_m design prior (docs/equations.md section 3); no KB source."
+
+hysteresis_priors:
+  - name: stall_threshold_gap_margin
+    unit: m
+    prior: {kind: uniform, lower: 0.0005, upper: 0.030}
+    kb_fact_ids: [aero-20, vehicle-11]
+    station: front_axle
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "m_h > 0 in the gap-coordinate stall threshold h_s0 = static_ride_height_front_axle - m_h, a height with datum reference_plane at station front_axle: zeta = -h_hat is read at the front-axle ride height and zeta_s0 = -h_s0 (docs/equations.md section 5). The floor is attached at the reference attitude (static ride heights, zero roll, Re0) by construction because the rake, roll and Reynolds shifts are measured from that attitude (orchestrator decision D7). No measured F1 stall heights exist (KB aero-20); 2022 and 2023+ cars must not share calibrated thresholds (KB vehicle-11). Deliberately wide; h_s0 may lie below the plank-contact height, which describes a floor that cannot stall within reach. Canonical-body loop limits must not enter here without a transfer ADR (ADR-0007). Prior probabilities of a stalled or in-band reference attitude are reported in validation/reports/audit_packs.json."
+  - name: stall_threshold_area_ratio_margin
+    unit: "1"
+    prior: {kind: uniform, lower: 0.5, upper: 4.0}
+    kb_fact_ids: [src-aero-15]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "m_AR > 0 in the area-ratio stall threshold zeta_s0 = tunnel_area_ratio_reference + m_AR, so the tunnels are attached at the reference attitude by construction (orchestrator decision D7). Anchor: area ratios below 6 were 'relatively safe' and Toet recommends at most 5, a design margin of order one (KB src-aero-15, unchecked; ground condition not stated), widened in both directions. Team tunnel geometry is unpublished."
+  - name: loop_width_gap
+    unit: m
+    prior:
+      kind: spike_and_slab
+      pi0: 0.5
+      spike_value: 0.0
+      slab: {kind: loguniform, lower: 1.0e-4, upper: 3.0e-2}
+    kb_fact_ids: [aero-20, src-aero-16]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Delta for the gap coordinate: nested classes Delta = 0 and Delta > 0 with agnostic pi0 = 0.5 (docs/equations.md section 5). Slab range has no millimetre source (KB aero-20)."
+  - name: loop_width_area_ratio
+    unit: "1"
+    prior:
+      kind: spike_and_slab
+      pi0: 0.5
+      spike_value: 0.0
+      slab: {kind: loguniform, lower: 0.05, upper: 3.0}
+    kb_fact_ids: [aero-20]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Delta for the area-ratio coordinate; nested-class spike at zero. Slab range has no source."
+  - name: rake_shift_gap
+    unit: m/rad
+    prior: {kind: normal, mu: 0.2563, sigma: 0.2}
+    kb_fact_ids: [src-aero-07]
+    status: estimated
+    provenance_class: wind_tunnel_fixed_ground
+    ground_condition: fixed
+    notes: "beta_theta for the gap coordinate in zeta units: zeta_s = zeta_s0 + beta_theta theta_rake, with theta_rake the pitch change from the reference attitude (nose-down positive). In height terms h_s = h_s0 - beta_theta theta_rake, so beta_theta > 0 lowers the stall height (rake delays stall), as in tunnel tests (KB src-aero-07, fixed-ground provenance). Prior P(beta_theta < 0) = 0.10 with mu = 1.2816 sigma (docs/equations.md section 5). Soft sign prior only; the posterior P(beta_theta > 0) is reported, not gated (ADR-0006). Scale deliberately wide."
+  - name: rake_shift_area_ratio
+    unit: 1/rad
+    prior: {kind: normal, mu: 12.816, sigma: 10.0}
+    kb_fact_ids: [src-aero-07]
+    status: estimated
+    provenance_class: wind_tunnel_fixed_ground
+    ground_condition: fixed
+    notes: "beta_theta for the area-ratio coordinate: zeta_s = zeta_s0 + beta_theta theta_rake with theta_rake measured from the reference attitude, so beta_theta > 0 raises the critical area ratio (rake delays stall; KB src-aero-07, fixed ground). Prior P(beta_theta < 0) = 0.10. Scale deliberately wide."
+  - name: roll_shift_gap
+    unit: m/rad
+    prior: {kind: truncated_normal, mu: 0.0, sigma: 0.3, lower: 0.0}
+    kb_fact_ids: [src-aero-04, src-aero-17]
+    status: estimated
+    provenance_class: cfd_moving_ground
+    ground_condition: moving
+    notes: "beta_phi >= 0 for the gap coordinate in zeta units: zeta_s = zeta_s0 - beta_phi |phi|, so in height terms h_s = h_s0 + beta_phi |phi| and roll raises the stall height (stall comes earlier). One edge vortex bursts depending on roll (KB src-aero-04), and a 2 deg roll loses downforce with moving ground but not with stationary ground (KB src-aero-17)."
+  - name: roll_shift_area_ratio
+    unit: 1/rad
+    prior: {kind: truncated_normal, mu: 0.0, sigma: 15.0, lower: 0.0}
+    kb_fact_ids: [src-aero-04, src-aero-17]
+    status: estimated
+    provenance_class: cfd_moving_ground
+    ground_condition: moving
+    notes: "beta_phi >= 0 for the area-ratio coordinate: zeta_s = zeta_s0 - beta_phi |phi|, so roll lowers the critical area ratio and stall comes earlier (KB src-aero-04, src-aero-17)."
+  - name: reynolds_shift_gap
+    unit: m
+    prior: {kind: normal, mu: 0.0, sigma: 0.001}
+    kb_fact_ids: [src-aero-09]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "beta_Re per unit ln(Re/Re0) for the gap coordinate in zeta units; in height terms h_s = h_s0 - beta_Re ln(Re/Re0), zero at the reference Re0. Reynolds effects on critical height were small in moving-ground tests (KB src-aero-09, unverifiable)."
+  - name: reynolds_shift_area_ratio
+    unit: "1"
+    prior: {kind: normal, mu: 0.0, sigma: 0.1}
+    kb_fact_ids: [src-aero-09]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "beta_Re per unit ln(Re/Re0) for the area-ratio coordinate, zero at the reference Re0 (KB src-aero-09, unverifiable)."
+  - name: switching_hazard_rate_coefficient
+    unit: "1"
+    prior: {kind: loguniform, lower: 0.1, upper: 10.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "c_sw in lambda_sw = c_sw U/L_f; no data."
+  - name: switching_width_gap
+    unit: m
+    prior: {kind: loguniform, lower: 1.0e-4, upper: 5.0e-3}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "w_s for the gap coordinate; no data."
+  - name: switching_width_area_ratio
+    unit: "1"
+    prior: {kind: loguniform, lower: 0.01, upper: 0.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "w_s for the area-ratio coordinate; no data."
+  - name: intrinsic_hazard_c0
+    unit: "1"
+    prior: {kind: loguniform, lower: 1.0e-4, upper: 0.1}
+    kb_fact_ids: [hysteresis-05, src-aero-10]
+    status: estimated
+    provenance_class: wind_tunnel_moving_ground
+    ground_condition: moving
+    notes: "c0 ~ logU(1e-4, 0.1) per convective time (ADR-0004; KB hysteresis-05, src-aero-10). Bounds only."
+  - name: environment_hazard_multiplier
+    unit: "1"
+    prior: {kind: loguniform, lower: 1.0, upper: 100.0}
+    kb_fact_ids: [hysteresis-05]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: moving
+    notes: "kappa_env ~ logU(1, 100) for track disturbance (KB hysteresis-05)."
+  - name: lag_constant_separation
+    unit: "1"
+    prior: {kind: truncated_normal, mu: 4.24, sigma: 2.0, lower: 1.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-02, hysteresis-04]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_sep in [1, 8] centred on 4.24 convective times (KB hysteresis-02, hysteresis-04); transfer to floors unvalidated. tau_att >= tau_sep by construction via the (min, max) order statistics of two independent draws."
+  - name: lag_constant_attachment
+    unit: "1"
+    prior: {kind: truncated_normal, mu: 4.24, sigma: 2.0, lower: 1.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-02, hysteresis-04]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_att; same basis and ordering construction as lag_constant_separation."
+  - name: rate_term_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 0.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-01, hysteresis-02]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "c_tau2 of the rate term; airfoil stall delays only (KB hysteresis-01, hysteresis-02)."
+
+envelopes:
+  - name: longitudinal_deceleration_hard_bound
+    unit: m/s^2
+    value: 58.8399
+    kb_fact_ids: [telemetry-10]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "6 g hard bound on derived braking deceleration; public F1 samples peak at about 4.0-4.4 g (KB telemetry-10)."
+  - name: tyre_friction_peak_coefficient
+    unit: "1"
+    prior: {kind: uniform, lower: 1.3, upper: 2.0}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "mu_max of the hard lateral bound; 2012-era F1 peak friction 1.40-1.80 (KB vehicle-17), widened."
+
+setup_space:
+  levers:
+    - name: front_static_ride_height
+      kind: ride_height
+      axle: front
+      unit: m
+      domain: {kind: continuous, lower: 0.015, upper: 0.045}
+      baseline: 0.030
+      kb_fact_ids: [vehicle-10]
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Bench-only lever for static-ride-height sensitivity at the reference plane (datum reference_plane); F1 setup optimization is out of scope. Range mirrors the KB vehicle-10 inference."
+    - name: rear_static_ride_height
+      kind: ride_height
+      axle: rear
+      unit: m
+      domain: {kind: continuous, lower: 0.055, upper: 0.155}
+      baseline: 0.105
+      kb_fact_ids: [vehicle-10]
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Bench-only lever at the reference plane (datum reference_plane); range mirrors the KB vehicle-10 inference."

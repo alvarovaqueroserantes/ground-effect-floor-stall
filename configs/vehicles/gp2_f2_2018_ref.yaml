@@ -1,0 +1,256 @@
+# GP2 / pre-2024 F2 reference pack for the Gadola et al. 2022 aero map only (literature-trend diagnostics).
+# Schema: adtfs.contracts.vehicle.VehiclePack; evidence checks: uv run python -m adtfs.core.packs audit
+# Role reference_diagnostic (ADR-0006): nothing here may shape the F2 2024, F3 2025 or F1 packs, and the Gadola
+# trends are plausibility checks evaluated on this pack only (configs/provenance/circularity.yaml). Every Gadola fact
+# is unverifiable in the KB, so no value is marked official or fixed_by_regulation. The Gadola full text was not
+# re-read by the packs lane (docs/data_sources.md: verify via mdpi-res.com; a download needs a provenance sidecar under
+# ADTFS_DATA_ROOT and belongs to the data lane). The map was built from CFD whose ground simulation the KB does not
+# report (KB aero-06), so map-derived values carry ground_condition unknown.
+contract_version: "1.1.0"
+pack_id: gp2_f2_2018_ref
+series: GP2
+season: 2018
+role: reference_diagnostic
+regulation_issue: "Not identified: Gadola et al. 2022 does not tie its GP2/Formula 2 aero map to a regulation issue (KB aero-06)"
+regulation_date: null
+fia_frame:
+  origin_description: >-
+    ISO origin at the intersection of the front wheel centre-line plane, the car centre plane and the reference
+    plane; the XF = 0 plane is placed there nominally. XR is not placed; the 3.12 m wheelbase of the Gadola pitch
+    example (KB aero-07) is unverifiable.
+  xf_origin:
+    name: xf_origin_x
+    unit: m
+    prior: {kind: normal, mu: 0.0, sigma: 0.05}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Nominal placement of the X_F = 0 plane at the ISO origin (front wheel centre line). No regulation issue is identified for this car and the pack converts no FIA coordinate, so the placement is a placeholder with the +/-50 mm (1 sigma) prior used for the other packs."
+version: "0.2.0"
+notes: >-
+  Diagnostic reference only. regulation_date is null because no regulation issue is identified for this car
+  generation (GP2/11 or F2 2018); contracts 1.1.0 allow null only for reference_diagnostic packs. The map is a 2D look-up of CDS, CZS and aero balance
+  against dynamic FRH and RRH with S = 1 m^2, interpolated by a 10-term bivariate cubic (KB aero-06); absolute values
+  are hidden in the paper (KB aero-07), so no map coefficients are stored. The steady map shows no front stall down
+  to FRH = 0 mm, and stall was imposed with the decay law F (RH/RH_static)^(1/7) (KB aero-07, aero-08). Porpoising
+  onset, frequency, acceleration and setup-change trends (KB aero-09) are plausibility targets and are not priors.
+
+mass_inertia:
+  - name: mass_running_total
+    unit: kg
+    prior: {kind: uniform, lower: 650.0, upper: 820.0}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "GP2/F2 2018 minimum mass and fuel are not in the KB; deliberately wide. F2 2025 constants (KB vehicle-04) are not copied across car generations."
+  - name: cg_height_above_ground_static
+    unit: m
+    prior: {kind: uniform, lower: 0.25, upper: 0.35}
+    kb_fact_ids: [vehicle-17]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Order-of-magnitude CoG height from a 2012-era F1 model (KB vehicle-17)."
+  - name: pitch_inertia_sprung
+    unit: kg*m^2
+    prior: {kind: loguniform, lower: 700.0, upper: 2000.0}
+    kb_fact_ids: [vehicle-23]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Wide range around the unsourced rule I_pitch ~ m (0.4-0.5 L)^2 of KB vehicle-23."
+
+geometry:
+  - name: wheelbase
+    unit: m
+    value: 3.12
+    kb_fact_ids: [aero-07]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "Wheelbase used in the Gadola pitch example (0.46 deg over 3.12 m, KB aero-07, unverifiable)."
+
+plank:
+  parameters:
+    - name: plank_thickness_new
+      unit: m
+      prior: {kind: uniform, lower: 0.005, upper: 0.012}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "GP2/F2 2018 plank rules are not in the KB; the F2 2025 5/4 mm rule (KB vehicle-03) is not copied. Support is disjoint from plank_thickness_min, so min < new holds for every draw."
+    - name: plank_thickness_min
+      unit: m
+      prior: {kind: uniform, lower: 0.003, upper: 0.005}
+      status: placeholder
+      provenance_class: placeholder
+      ground_condition: not_applicable
+      notes: "Minimum thickness after wear not in the KB; support disjoint from plank_thickness_new."
+
+suspension:
+  - name: front_wheel_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 5.0e+4, upper: 5.0e+5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Quasi-static 4-DOF model rate at the wheel; the Gadola chassis data are confidential. Deliberately wide."
+  - name: rear_wheel_rate
+    unit: N/m
+    prior: {kind: loguniform, lower: 5.0e+4, upper: 5.0e+5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "Quasi-static 4-DOF model rate at the wheel; confidential in the source. Deliberately wide."
+
+tyres:
+  - name: tyre_vertical_stiffness_front
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.5e+5, upper: 4.0e+5}
+    kb_fact_ids: [vehicle-18]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "k_t1 prior 150-400 kN/m (design prior; KB vehicle-18, unverifiable). The tyre-dominated porpoising trend of KB aero-09 is a plausibility target and is not used here."
+  - name: tyre_vertical_stiffness_rear
+    unit: N/m
+    prior: {kind: loguniform, lower: 1.5e+5, upper: 4.0e+5}
+    kb_fact_ids: [vehicle-18]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "k_t1 prior 150-400 kN/m (KB vehicle-18, unverifiable)."
+
+aero_maps:
+  - name: map_reference_area
+    unit: m^2
+    value: 1.0
+    kb_fact_ids: [aero-06]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "Reference area S = 1 m^2 of the CDS/CZS map (KB aero-06, unverifiable); CFD ground condition not stated in the KB."
+  - name: map_reference_ride_height_front
+    unit: m
+    value: 0.015
+    kb_fact_ids: [aero-07]
+    datum: reference_plane
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "FRH of the average aero-balance reference point (KB aero-07, unverifiable). The source does not state the ride-height datum; the reference plane is assumed."
+  - name: map_reference_ride_height_rear
+    unit: m
+    value: 0.040
+    kb_fact_ids: [aero-07]
+    datum: reference_plane
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "RRH of the average aero-balance reference point (KB aero-07, unverifiable); datum assumed as for the front."
+  - name: map_peak_downforce_ride_height_front
+    unit: m
+    value: 0.0
+    kb_fact_ids: [aero-07]
+    datum: reference_plane
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "FRH of maximum CZS, the lowest front ride height in the map, i.e. no steady front stall (KB aero-07, unverifiable); datum assumed."
+  - name: map_peak_downforce_ride_height_rear
+    unit: m
+    value: 0.030
+    kb_fact_ids: [aero-07]
+    datum: reference_plane
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "RRH of maximum CZS (KB aero-07, unverifiable); datum assumed."
+  - name: decay_function_exponent
+    unit: "1"
+    value: 7.0
+    kb_fact_ids: [aero-08]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "d in the heuristic stall law FZ_porp = FZ (RH/RH_static)^(1/d) (KB aero-08, unverifiable); arbitrary by the authors' own statement, used only to reproduce the reference model."
+  - name: aero_balance_reporting_resolution
+    unit: "1"
+    value: 0.002
+    kb_fact_ids: [aero-07]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: unknown
+    notes: "A 0.2 % aero-balance change is described as perceptible to a professional driver (KB aero-07, unverifiable); used for reporting resolution only."
+
+floor_geometry:
+  - name: floor_reference_length
+    unit: m
+    prior: {kind: uniform, lower: 0.5, upper: 1.5}
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "L_f (docs/equations.md section 0: prior 0.5-1.5 m); no KB source."
+
+hysteresis_priors:
+  - name: loop_width_gap
+    unit: m
+    prior:
+      kind: spike_and_slab
+      pi0: 0.5
+      spike_value: 0.0
+      slab: {kind: loguniform, lower: 1.0e-4, upper: 3.0e-2}
+    kb_fact_ids: [aero-08]
+    status: placeholder
+    provenance_class: placeholder
+    ground_condition: not_applicable
+    notes: "The reference model imposes a memoryless decay law without a loop (KB aero-08); the spike at Delta = 0 reproduces it, the slab allows the diagnostic comparison. No source for the slab."
+  - name: lag_constant_separation
+    unit: "1"
+    prior: {kind: truncated_normal, mu: 4.24, sigma: 2.0, lower: 1.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-02]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_sep in [1, 8] centred on the Goman-Khrabrov 4.24 convective times (KB hysteresis-02); transfer to floors unvalidated."
+  - name: lag_constant_attachment
+    unit: "1"
+    prior: {kind: truncated_normal, mu: 4.24, sigma: 2.0, lower: 1.0, upper: 8.0}
+    kb_fact_ids: [hysteresis-02]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "c_att; tau_att >= tau_sep by construction via the (min, max) order statistics of two independent draws."
+
+envelopes:
+  - name: longitudinal_deceleration_hard_bound
+    unit: m/s^2
+    value: 58.8399
+    kb_fact_ids: [telemetry-10]
+    status: estimated
+    provenance_class: literature_estimate
+    ground_condition: not_applicable
+    notes: "6 g hard bound on derived braking deceleration (KB telemetry-10); conservative for this car."
+
+setup_space:
+  levers:
+    - name: front_static_ride_height
+      kind: ride_height
+      axle: front
+      unit: m
+      domain: {kind: continuous, lower: 0.0, upper: 0.040}
+      baseline: 0.015
+      kb_fact_ids: [aero-07]
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Diagnostic lever at the reference plane (datum reference_plane, assumed) spanning the map's front range; the Gadola setup-change trends are plausibility targets, not lever data."
+    - name: rear_static_ride_height
+      kind: ride_height
+      axle: rear
+      unit: m
+      domain: {kind: continuous, lower: 0.020, upper: 0.080}
+      baseline: 0.040
+      kb_fact_ids: [aero-07]
+      status: placeholder
+      provenance_class: placeholder
+      notes: "Diagnostic lever at the reference plane (datum assumed) spanning the map's rear range."

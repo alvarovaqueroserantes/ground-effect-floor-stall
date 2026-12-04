@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:adtfs:contracts:1.1.0:KinematicPosteriorSpec",
+  "x-contract-version": "1.1.0",
+  "$defs": {
+    "DataTier": {
+      "description": "Observation tier of the data feeding an output (``docs/architecture.md`` §1).\n\n- ``T0``: public F1 streams at ~3.7 Hz (KB ``telemetry-06``); at best grade ``C``.\n- ``T1``: team logger or simulator channels; at best grade ``B``.\n- ``T2``: laser ride-height channels; at best grade ``A``. Synthetic laser-grade data from the truth simulator is\n  also observed at ``T2`` but is capped at :data:`SYNTHETIC_MAX_GRADE` (grade ``A`` means real lasers).",
+      "enum": [
+        "T0",
+        "T1",
+        "T2"
+      ],
+      "title": "DataTier",
+      "type": "string"
+    },
+    "EvidenceGrade": {
+      "description": "Evidence grade carried by every output (``CLAUDE.md``; ``docs/architecture.md`` \"Executive summary\").\n\n- ``A``: laser ride-height channels are present (team laser sensors sample at ~770 Hz, KB ``groundtruth-23``).\n- ``B``: team logger channels such as damper pots, pushrod strain gauges and brake pressure; in F2 extra sensors\n  are logged only to the spec logger after approval (KB ``vehicle-08``).\n- ``C``: public ~3.7 Hz kinematics plus priors (KB ``telemetry-06``, ``telemetry-24``).\n- ``D``: F2/F3 prior-predictive only; no public F2/F3 telemetry exists (KB ``telemetry-22``, ``telemetry-23``).",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "EvidenceGrade",
+      "type": "string"
+    },
+    "GaussianSummary": {
+      "additionalProperties": false,
+      "description": "Mean and standard deviation of a scalar posterior or prior, both in the quantity's SI unit.",
+      "properties": {
+        "mean": {
+          "description": "Mean, in the unit of the quantity.",
+          "title": "Mean",
+          "type": "number"
+        },
+        "sigma": {
+          "description": "Standard deviation (>= 0), in the unit of the quantity.",
+          "minimum": 0,
+          "title": "Sigma",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mean",
+        "sigma"
+      ],
+      "title": "GaussianSummary",
+      "type": "object"
+    },
+    "LocalizationSource": {
+      "description": "Arc-length localization operators (``docs/architecture.md`` §2 L1b; ``docs/equations.md`` §1).",
+      "enum": [
+        "gps",
+        "wheel_speed",
+        "beacon",
+        "map_matching"
+      ],
+      "title": "LocalizationSource",
+      "type": "string"
+    },
+    "PosteriorKind": {
+      "description": "Causal filtered posterior or smoothed posterior.",
+      "enum": [
+        "filtered",
+        "smoothed"
+      ],
+      "title": "PosteriorKind",
+      "type": "string"
+    },
+    "StateComponent": {
+      "additionalProperties": false,
+      "description": "Name and SI unit of one stored posterior component.",
+      "properties": {
+        "name": {
+          "description": "Component name (column stem).",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "unit": {
+          "description": "SI unit.",
+          "maxLength": 64,
+          "pattern": "^(?:1|(?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)(?:[*/](?:kg|mol|cd|rad|sr|Hz|Pa|Ohm|m|s|A|K|N|J|W|C|V)(?:\\^-?[1-9][0-9]?)?)*$",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "unit"
+      ],
+      "title": "StateComponent",
+      "type": "object"
+    },
+    "TimeGrid": {
+      "description": "Time grid of a stored posterior: native asynchronous sample times or a uniform grid.",
+      "enum": [
+        "native_asynchronous",
+        "uniform"
+      ],
+      "title": "TimeGrid",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sidecar describing a stored kinematic posterior for one session and car.",
+  "properties": {
+    "contract_version": {
+      "default": "1.1.0",
+      "description": "Contract version (semver) of the payload; same major as, and not newer than, the running contracts.",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "Session identifier of the input stream frame.",
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "title": "Session Id",
+      "type": "string"
+    },
+    "data_tier": {
+      "$ref": "#/$defs/DataTier",
+      "description": "Observation tier of the inputs."
+    },
+    "synthetic": {
+      "description": "True when the inputs are synthetic (truth-simulator or otherwise generated) data.",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "grade": {
+      "$ref": "#/$defs/EvidenceGrade",
+      "description": "Evidence grade of the posterior (capped by the tier; synthetic data never claims grade A)."
+    },
+    "posterior": {
+      "$ref": "#/$defs/PosteriorKind",
+      "description": "Causal filtered or smoothed (RTS) posterior."
+    },
+    "time_grid": {
+      "$ref": "#/$defs/TimeGrid",
+      "description": "Native asynchronous sample times or a uniform grid."
+    },
+    "uniform_rate_hz": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Rate of the uniform grid [Hz]; required for ``uniform`` and forbidden otherwise.",
+      "title": "Uniform Rate Hz"
+    },
+    "time_column": {
+      "const": "t_ns",
+      "default": "t_ns",
+      "description": "Time column (int64 UTC nanoseconds).",
+      "title": "Time Column",
+      "type": "string"
+    },
+    "state": {
+      "description": "Stored state components: the base state in order, optionally followed by ``eps_r``.",
+      "items": {
+        "$ref": "#/$defs/StateComponent"
+      },
+      "minItems": 7,
+      "title": "State",
+      "type": "array"
+    },
+    "derived_loads": {
+      "description": "Derived loads: exactly ``a_y`` and ``n_z`` in m/s^2.",
+      "items": {
+        "$ref": "#/$defs/StateComponent"
+      },
+      "title": "Derived Loads",
+      "type": "array"
+    },
+    "covariance_layout": {
+      "const": "packed_lower_row_major",
+      "default": "packed_lower_row_major",
+      "description": "Covariance storage: lower triangle, row-major, columns ``cov_<i>_<j>`` with i >= j.",
+      "title": "Covariance Layout",
+      "type": "string"
+    },
+    "localization_sources": {
+      "description": "Localization operators that fed the arc-length measurements.",
+      "items": {
+        "$ref": "#/$defs/LocalizationSource"
+      },
+      "minItems": 1,
+      "title": "Localization Sources",
+      "type": "array"
+    },
+    "input_nyquist_hz": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Nyquist frequency of the kinematic inputs [Hz]; ``None`` for prior-predictive (simulated) kinematics.",
+      "title": "Input Nyquist Hz"
+    },
+    "car_position_offset_s": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GaussianSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Estimated time offset between car and position streams [s] (public F1 inputs)."
+    },
+    "notes": {
+      "default": "",
+      "description": "Free-text notes.",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "data_tier",
+    "synthetic",
+    "grade",
+    "posterior",
+    "time_grid",
+    "state",
+    "derived_loads",
+    "localization_sources",
+    "input_nyquist_hz"
+  ],
+  "title": "KinematicPosteriorSpec",
+  "type": "object"
+}

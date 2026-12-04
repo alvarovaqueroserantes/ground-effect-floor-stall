@@ -1,0 +1,65 @@
+[project]
+name = "adtfs-ld-convert"
+version = "0.1.0"
+description = "External GPL-3.0 converter for AssettoCorsaGym MoTeC .ld stints: HF listing, verified download, JSON manifest, Parquet export and channel audit. Never imported by adtfs."
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+license = "GPL-3.0-only"
+license-files = ["COPYING", "LICENSE-NOTICE.md"]
+dependencies = [
+    "gotzl-ldparser==2026.2.22",
+    "huggingface-hub>=0.34,<2",
+    "numpy>=2.2,<3",
+    "pyarrow>=21",
+    "pyyaml>=6.0",
+    "defusedxml>=0.7.1",
+]
+
+[project.scripts]
+ld-convert = "ld_convert.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "mypy>=1.17",
+    "types-PyYAML>=6.0",
+    "types-defusedxml>=0.7",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.sources]
+gotzl-ldparser = { path = "ldparser_dist", editable = false }
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ld_convert"]
+
+# Lint with the repository rules (line length 120); only first-party detection differs.
+[tool.ruff]
+extend = "../../pyproject.toml"
+src = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "data: requires downloaded AssettoCorsaGym files under ADTFS_DATA_ROOT",
+    "slow: long-running test",
+    "gpu: requires a CUDA GPU (unused here)",
+]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+mypy_path = "src"
+packages = ["ld_convert"]
+
+[[tool.mypy.overrides]]
+module = ["ldparser", "pyarrow.*"]
+ignore_missing_imports = true
