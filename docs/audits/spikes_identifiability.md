@@ -1,29 +1,31 @@
 # Audit: identifiability spikes (M1, lane `identifiability`)
 
-- **Date:** 2026-09-16. This revision supersedes the 2026-09-14 version: both spikes were redesigned after review and
-  re-run with the final code (review findings 13, 44, 45, 46 and 47; orchestrator decision D8).
+- **History and current public state:** original M1 audit dated 2026-09-16. On 2026-12-07, the model-class recovery
+  study was re-run from the public repository after the initial sanitized snapshot (`ebceaab`) was found to omit its
+  machine-readable report.
 - **Gate context:** the roadmap lists a "model-class recovery prototype" and a "GPS-free localization prototype" among the
   M1 spikes (`docs/roadmap.md`). They de-risk G6 (model-class recovery at T2/T1) and the GPS-free part of G2
-  (`docs/validation_gates.md`). Neither spike is a gate run, and neither claims G2 or G6.
-- **Evidence:** synthetic truth worlds only. No real, public or team data was used and nothing was downloaded. Grade:
-  none (synthetic prototype). Every number below comes from `validation/reports/spike_model_class_recovery.json` or
-  `validation/reports/spike_gps_free_localization.json`. A few counts are tallied directly from the per-replicate records
-  stored in the recovery report; they are marked "(from report replicates)".
-- **Provenance:** each report stores a `source_manifest` with:
-  - the SHA-256 of the generating script and of every `idspike` module it loaded;
-  - the SHA-256 of `uv.lock`;
-  - Python 3.13, numpy 2.5.3, scipy 1.18.1, numba 0.67.0, llvmlite 0.49.0 and uv 0.12.13;
-  - `git_dirty: true`, because `spikes/identifiability/**` is untracked at git HEAD `6c7ad051`.
-
-  After the runs, every manifest hash was checked against the files on disk and all of them matched. The recovery
-  manifest digest (`combined_sha256` 0d77ddde…) is the same for the main study and for the λ_sw sensitivity.
-- **Runtime:** wall time, 8 CPU worker processes, no GPU, machine shared with other agents.
-
-  | Run | Wall time | UTC window |
-  |---|---|---|
-  | Recovery main study | 620 s | 16:27:10-16:37:30 |
-  | λ_sw sensitivity | 200 s | 16:37:32-16:40:52 |
-  | Localization | 426 s | 16:42:43-16:49:49 |
+  (`docs/validation_gates.md`). Neither spike is a gate run. The recovery result is below the project's 90% G6 target
+  at T1-like conditions; it does not claim G6 passes.
+- **Evidence:** synthetic truth worlds only. No real, public or team telemetry was used in the recovery experiment.
+  Its machine-readable results are in `validation/reports/spike_model_class_recovery.json`. The GPS-free localization
+  numbers later in this audit are historical results from the 2026-09-16 private run; that run's JSON is not present
+  in this public snapshot and those numbers were not revalidated on 2026-12-07.
+- **Recovery provenance:** the report's `source_manifest` pins the generating script and every loaded `idspike` module,
+  `uv.lock`, interpreter and package versions. Its code revision is `5e75c187ff3ab389d1733ab8879eb96a1e4c1533`,
+  `git_dirty` is false, and all seven source hashes and the lock hash were verified against the worktree. The report's
+  SHA-256 is `04b72cc576bbb6e61fcdd14147fc660a34eba38590185126406c906d38a9ed9a`; the combined source-manifest hash is
+  `9c149a3bf9334fc118c87250d2b7d0b1a92440b614311276008294b866ced7dd`.
+- **Historical hash reconciliation:** the six raw source-hash differences noted against the private copy came from
+  CRLF/LF line endings; after newline normalization, all seven source files had identical content before the portability
+  fix below. The initial public report also lacked its JSON artifact. The result was therefore rerun and is now tied to
+  the clean public code revision above.
+- **Portable replicate reference:** the report stores a path relative to `ADTFS_DATA_ROOT`, plus the sidecar SHA-256 and
+  record count. Full per-replicate records remain outside Git under the repository's existing data policy. Resummarizing
+  the committed report from that sidecar succeeded and reproduced the same metrics; no absolute Windows user path is
+  present in the published JSON.
+- **Runtime:** recovery run took 849.8 s with 8 CPU workers and no GPU. Environment: Windows 11, Python 3.13.5,
+  NumPy 2.5.3, SciPy 1.18.1, Numba 0.67.0, llvmlite 0.49.0 and uv 0.12.13.
 
 ## What changed and why
 
@@ -35,17 +37,16 @@
 | 46 | q_ds was calibrated at the edge of an unbracketed grid; calibration and evaluation shared one track and the exact curvature map | Calibration uses a bracketed log-space root search with grid extension. Per-variant brackets and between-drive intervals are reported. Evaluation adds a held-out layout B and maps built from noisy laps |
 | 47 | Unknown-start convergence came from one fixed start position and was bimodal | 60 stratified random start positions per configuration. The report gives the distribution, P(converged by t), the worst sector and the corner/straight split. The fixed start is kept as one stratum |
 
-The recovery study was also scaled from N = 20 to **N = 100 per truth class per tier**, the G6 sample size, because the
-symmetric likelihood made each replicate cheap (median fit time per replicate: 11.2 s at T2, 2.1 s at T1). Replicates
-0-19 reuse the truth worlds and gap programs of the superseded report, and their summary is stored separately
-(`summary_first_20_replicates`).
+The recovery study uses **N = 100 per truth class per tier**, the G6 sample size. The public rerun used the same
+seeded truth program and fitting design; its exact environment and per-replicate outputs are represented by the
+machine-readable report and external sidecar reference below.
 
 ## Summary
 
 | Spike | Result |
 |---|---|
-| 1. Model-class recovery, hybrid floor state (`docs/equations.md` §5), like-for-like open-loop scoring, N = 100 per class and tier | **T2-like:** BIC recovers 300/300 (Wilson 95 % [99, 100] %). **T1-like** (200 Hz, estimated gap, 0.884 mm median RMS gap error): BIC recovers 262/300 (87.3 %, [83, 91] %), below the G6 bar of 90 %. Recall is GK 94, relay 71 and Preisach 97 (out of 100). Precision is relay 71/75 and Preisach 97/128; the dominant confusion is relay → Preisach (26/100). **Paired T1_nobias** (same records without the OU gap bias): 291/300 (97.0 %). The gap bias changes 41 decisions: 35 recovered only without it, 6 only with it (exact McNemar p = 4.9e-6). The superseded closed-loop relay score was worth a median of 640 nats at T1 (p95 5,969) |
-| 2. GPS-free localization (`docs/equations.md` §1) | **Calibration (layout A):** q_ds bracketed in [2.62e-3, 2.80e-3] m²/m, chosen 2.80e-3. γ bracketed per map kind: 0.440 (exact map), 0.271 (laps map). **Odometry + beacon + map matching, held-out layout B, map from noisy laps** (the configuration to quote against G2): median 0.79 m, p95 2.03 m, pooled coverage 0.829 (between-drive 95 % CI [0.818, 0.839]), below the G2 band 0.85-0.95. On layout A with the same kind of map, coverage is 0.895; with the exact map it is 0.897 (A) and 0.896 (B). **Unknown start, random positions:** all 120 runs converge; median 6.39 s and max 15.19 s (A, exact map), median 7.29 s and max 19.39 s (B, laps map) |
+| 1. Model-class recovery, hybrid floor state (`docs/equations.md` §5), like-for-like open-loop scoring, N = 100 per class and tier | **T2-like:** BIC recovered 300/300 (100.0 %, Wilson 95 % [98.7, 100.0]). **T1-like** (200 Hz, estimated gap, 0.884 mm median RMS gap error): 262/300 (87.3 %, [83.1, 90.6]), below the 90 % G6 target. Recall was GK 94, relay 71 and Preisach 97 (out of 100); the dominant error was relay → Preisach (26/100). **Paired T1_nobias:** 291/300 (97.0 %, [94.4, 98.4]). The paired comparison changed 41 selections: 35 were correct only without the simulated OU gap bias and 6 only with it (exact McNemar p = 4.87e-6) |
+| 2. GPS-free localization (`docs/equations.md` §1), **historical; not reproduced in the public rerun** | The 2026-09-16 audit reported calibration and evaluation results, including the held-out layout B/laps-map coverage of 0.829. Its referenced JSON is absent from the sanitized public snapshot, so these localization figures remain historical context and are not independently tied to the current public revision |
 
 ## 1. Model-class recovery for the floor-attachment state
 

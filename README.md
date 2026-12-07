@@ -71,10 +71,16 @@ uv run adtfs --help
 
 Milestone 1 close-out. Scenario figures are unverified assumptions, documented as such.
 
+## 10. Research note
+
+- [Synthetic model-recovery note](docs/research/floor_stall_model_recovery.md)
+- [Paper PDF](docs/research/floor_stall_model_recovery.pdf)
+- [Machine-readable report](validation/reports/spike_model_class_recovery.json)
+
 This repository is **data-agnostic**: it contains no client data, personal data, credentials or proprietary
 datasets. Inputs are supplied by the user at runtime and are never committed.
 
-## 10. Author & license
+## 11. Author & license
 
 Built by **[Álvaro Vaquero Serantes](https://github.com/alvarovaqueroserantes)** — physicist turned AI solutions
 engineer (AI FDE · AI Engineer · AI Solutions Architect).
