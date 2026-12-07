@@ -208,9 +208,11 @@ def write_replicates_sidecar(records: list[Any], report_name: str, tool: str) ->
     under the data root and returns a small reference block (path, hash, count) for the committed report, so the
     report stays reproducible without the raw records inflating it.
     """
-    out_dir = data_root() / "processed" / "spikes" / "identifiability"
+    root = data_root()
+    relative_path = Path("processed") / "spikes" / "identifiability" / f"{report_name}.replicates.json"
+    out_dir = root / relative_path.parent
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{report_name}.replicates.json"
+    path = root / relative_path
     write_json_report({"records": records}, path)
     sha = _sha256_file(path)
     sidecar = {
@@ -231,7 +233,7 @@ def write_replicates_sidecar(records: list[Any], report_name: str, tool: str) ->
             "and sha256 make the report reproducible; summary / summary_first_20_replicates / "
             "paired_t1_vs_t1_nobias / prior_predictive above are generated from these records."
         ),
-        "path": str(path),
+        "path": relative_path.as_posix(),
         "sha256": sha,
         "count": len(records),
     }
@@ -245,7 +247,7 @@ def load_replicates(existing: dict[str, Any], out_path: Path) -> list[Any]:
     ref = existing["replicates_ref"]
     path = Path(ref["path"])
     if not path.is_absolute():
-        path = out_path.parent / path
+        path = data_root() / path
     payload = json.loads(path.read_text(encoding="utf-8"))
     records = payload["records"]
     actual = _sha256_file(path)
